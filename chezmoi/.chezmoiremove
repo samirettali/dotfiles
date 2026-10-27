@@ -8,7 +8,9 @@
 # Renamed to review-comments.
 .claude/skills/code-review
 # Neovim files the config no longer has; server defaults now come from nvim-lspconfig.
-.config/nvim/after/ftplugin
+.config/nvim/after/ftplugin/css.lua
+.config/nvim/after/ftplugin/js.lua
+.config/nvim/after/ftplugin/json.lua
 .config/nvim/after/plugin
 .config/nvim/bin
 .config/nvim/lsp
