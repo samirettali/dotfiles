@@ -104,7 +104,7 @@ in {
         }
         {
           check-further-callbacks = true;
-          "if" = "test %{app-bundle-id} ~= '^(com\\.hnc\\.discord|ru\\.keepcoder\\.Telegram|com\\.spotify\\.client)$'";
+          "if" = "test %{app-bundle-id} ~= '^(com\\.hnc\\.discord|ru\\.keepcoder\\.Telegram|com\\.spotify\\.client|com\\.tdesktop\\.Telegram)$'";
           run = ["move-node-to-workspace 4"];
         }
         # Floating
