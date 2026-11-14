@@ -6,8 +6,21 @@
   pinentry = pkgs.writeShellApplication {
     name = "rbw-pinentry";
     text = ''
+      # rbw passes `--timeout 0`. An SSH request unlocks on the tty of the last
+      # rbw command, and once that tty is closed pinentry-curses spins on it
+      # forever; a timeout ends the prompt.
       if [[ "''${PINENTRY_USER_DATA:-}" == "rbw-interactive" ]]; then
-        exec ${lib.getExe pkgs.pinentry-curses} "$@"
+        args=()
+        while (($#)); do
+          if [[ "$1" == --timeout ]]; then
+            args+=(--timeout 60)
+            shift 2
+          else
+            args+=("$1")
+            shift
+          fi
+        done
+        exec ${lib.getExe pkgs.pinentry-curses} "''${args[@]}"
       fi
 
       printf 'OK rbw pinentry guard\n'
