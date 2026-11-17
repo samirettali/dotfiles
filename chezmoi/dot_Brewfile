@@ -135,6 +135,8 @@ cask "samirettali/tap/sottomano", trusted: true
 cask "spotify"
 # Minimal menu bar dictation
 cask "samirettali/tap/sottovoce", trusted: true
+# Command-line interface for Atlassian Teamwork Graph
+cask "teamwork-graph-cli"
 go "github.com/air-verse/air"
 go "github.com/go-delve/delve/cmd/dlv"
 go "mvdan.cc/gofumpt"
