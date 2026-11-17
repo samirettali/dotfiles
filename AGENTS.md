@@ -95,7 +95,7 @@ Neovim plugins only the work Mac loads, the language servers it enables
 (`dot_config/nvim/lua/lsp-servers.lua`, in step with `dot_Brewfile`),
 `dot_config/sottomano/emoji.json`, which sottomano does not ship yet, and
 `run_onchange_after_twg-skills.sh`, which links the Teamwork Graph CLI's skills
-for Claude Code; twg owns and refreshes their content.
+for Claude Code; twg owns their content, and its upkeep job refreshes it.
 
 Two rules for the work copy:
 

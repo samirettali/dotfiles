@@ -1,7 +1,8 @@
 #!/bin/sh
 
 # Link the skills twg ships into ~/.agents/skills and ~/.claude/skills. twg owns
-# their content and refreshes it on upgrade, so they are not copied here.
+# their content, and its upkeep job, which `twg setup` enables, refreshes it
+# after a brew upgrade, so they are not copied here.
 
 set -eu
 
