@@ -31,8 +31,9 @@ It must not silently select another provider.
 Fetch limits from each model's `endpoints` response, not `/api/v1/models`.
 The latter's `top_provider` describes OpenRouter's current preferred provider, not a pinned provider.
 
-An endpoint tag includes provider and quantization, such as `novita/fp8`.
-A bare routing entry such as `only: ["novita"]` accepts every quantization from that provider.
+An endpoint tag has the shape `provider[/variant][/region][/tier]`, such as `novita/fp8`, `deepinfra/turbo` or `google-vertex/global/priority`.
+The suffix is not always a quantization, so a pin stores the whole tag.
+A shorter slug in `only` matches every endpoint below it except service tier endpoints (`flex`, `priority`): `google-ai-studio` reaches neither `google-ai-studio/flex` nor `google-ai-studio/priority`.
 
 ## Built-in models
 

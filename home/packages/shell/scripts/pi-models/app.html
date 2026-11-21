@@ -207,7 +207,7 @@
 
   .row .slug { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .pin, .row .ctx, .row .age { color: var(--dim); font-size: 11px; text-align: right; }
-  .row .pin { text-align: left; color: var(--good); }
+  .row .pin { text-align: left; color: var(--good); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .age.fresh { color: var(--accent); }
   .row.off .slug { color: var(--dim); }
 
@@ -476,16 +476,27 @@ function routingOf(entry) {
   return entry?.compat?.openRouterRouting ?? {};
 }
 
-function pinOf(entry) {
+function slugOf(entry) {
   const only = routingOf(entry).only;
-  return only?.length ? String(only[0]).split("/")[0] : null;
+  return only?.length ? String(only[0]) : null;
 }
 
-function quantOf(entry) {
-  const routing = routingOf(entry);
-  const only = routing.only;
-  if (only?.length && String(only[0]).includes("/")) return String(only[0]).split("/")[1];
-  return routing.quantizations?.join("/") ?? null;
+function pinOf(entry) {
+  return slugOf(entry)?.split("/")[0] ?? null;
+}
+
+function variantOf(entry) {
+  const slug = slugOf(entry);
+  if (slug?.includes("/")) return slug.slice(slug.indexOf("/") + 1);
+  return routingOf(entry).quantizations?.join("/") ?? null;
+}
+
+// OpenRouter's rule for a slug in `only`: it matches its own endpoint and every endpoint
+// below it (`deepinfra` matches `deepinfra/turbo`), except a service tier endpoint, which
+// only its full slug selects.
+function slugMatches(slug, ep) {
+  if (ep.tag === slug) return true;
+  return String(ep.tag ?? "").startsWith(`${slug}/`) && !ep.serviceTier;
 }
 
 // ---------- rows ----------
@@ -537,7 +548,7 @@ function visibleRows() {
     if (state.filter === "new" && row.provider !== "openrouter") return false;
     if (!q) return true;
     const meta = state.catalog.find((m) => m.id === row.modelId);
-    return [row.ref, vendorOf(row), pinOf(row.entry) ?? "", meta?.name ?? ""]
+    return [row.ref, vendorOf(row), slugOf(row.entry) ?? "", meta?.name ?? ""]
       .join(" ").toLowerCase().includes(q);
   });
 }
@@ -623,7 +634,7 @@ function renderRow(row) {
   el.innerHTML = `
     <span class="mark${row.enabled ? " on" : ""}">${row.enabled ? "✓" : ""}</span>
     <span class="slug">${escape(label)}</span>
-    <span class="pin">${escape(pinOf(row.entry) ?? "")}${quantOf(row.entry) ? ` <span style="color:var(--faint)">${escape(quantOf(row.entry))}</span>` : ""}</span>
+    <span class="pin" title="${escape(slugOf(row.entry) ?? "")}">${escape(pinOf(row.entry) ?? "")}${variantOf(row.entry) ? ` <span style="color:var(--faint)">${escape(variantOf(row.entry))}</span>` : ""}</span>
     <span class="ctx num">${fmtTokens(ctx)}</span>
     <span class="age num${days !== null && days <= FRESH_DAYS ? " fresh" : ""}"
           ${listed ? `title="listed on OpenRouter ${listed}"` : ""}>${fmtAge(meta?.created)}</span>
@@ -752,7 +763,7 @@ async function renderDetail() {
 // `first` is the direction the first click applies: cheapest price, but biggest
 // context and best uptime, which is what you actually look for in each column.
 const SORT_COLUMNS = [
-  { key: "provider", label: "Provider", align: "l", first: 1, value: (e) => e.provider },
+  { key: "provider", label: "Provider", align: "l", first: 1, value: (e) => e.tag },
   { key: "quant", label: "Quant", align: "l", first: 1, value: (e) => e.quantization },
   { key: "context", label: "Context", align: "", first: -1, value: (e) => e.contextLength },
   { key: "max", label: "Max tok", align: "", first: -1, value: (e) => e.maxCompletionTokens },
@@ -815,8 +826,7 @@ async function renderProviders(provider, modelId, entry) {
     return card;
   }
 
-  const pin = pinOf(entry);
-  const quant = quantOf(entry);
+  const slug = slugOf(entry);
   const table = el(`
     <table>
       <thead><tr>
@@ -832,10 +842,11 @@ async function renderProviders(provider, modelId, entry) {
   const paint = () => {
     tbody.textContent = "";
     for (const ep of sortEndpoints(endpoints)) {
-      const selected = pin === ep.provider && (quant === null || quant === undefined || quant === ep.quantization);
+      const selected = slug !== null && slugMatches(slug, ep);
+      const variant = ep.tag.slice(ep.provider.length + 1);
       const tr = el(`
-        <tr aria-selected="${selected}" title="click: pin ${escape(ep.tag)} — shift-click: pin ${escape(ep.provider)} (any quant)">
-          <td class="l">${escape(ep.provider)}</td>
+        <tr aria-selected="${selected}" title="click: pin ${escape(ep.tag)} — shift-click: pin ${escape(ep.provider)} (every endpoint but its service tiers)">
+          <td class="l">${escape(ep.provider)}${variant ? ` <span style="color:var(--faint)">${escape(variant)}</span>` : ""}</td>
           <td class="l" style="color:var(--dim)">${escape(ep.quantization ?? "—")}</td>
           <td class="num">${fmtTokens(ep.contextLength)}</td>
           <td class="num">${fmtTokens(ep.maxCompletionTokens)}</td>
@@ -865,7 +876,7 @@ async function renderProviders(provider, modelId, entry) {
 
   const footer = el(`<div class="actions">
       <button data-act="unpin">Clear provider pin</button>
-      <span class="hint">click a row to pin provider + quant · shift-click for the provider only
+      <span class="hint">click a row to pin that endpoint · shift-click for the whole provider
         · click a header to sort, again to reverse, a third time for OpenRouter's own order</span>
     </div>`);
   footer.querySelector('[data-act="unpin"]').onclick = () => clearPin(provider, modelId);
@@ -937,11 +948,11 @@ function setRoutingFlag(provider, modelId, flag, on) {
   render();
 }
 
-function applyEndpoint(provider, modelId, ep, withQuant) {
+function applyEndpoint(provider, modelId, ep, exact) {
   const entry = ensureEntry(provider, modelId);
   const routing = ((entry.compat ??= {}).openRouterRouting ??= {});
   routing.allow_fallbacks ??= false;
-  routing.only = [withQuant && ep.quantization ? ep.tag : ep.provider];
+  routing.only = [exact ? ep.tag : ep.provider];
 
   let wrote = 0;
   if (state.copyLimits) {

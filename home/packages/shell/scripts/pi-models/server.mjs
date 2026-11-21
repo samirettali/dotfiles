@@ -78,6 +78,7 @@ function endpointsFor(id) {
       tag: e.tag,
       provider: String(e.tag ?? "").split("/")[0],
       quantization: e.quantization === "unknown" ? null : e.quantization,
+      serviceTier: e.service_tier ?? null,
       contextLength: e.context_length,
       maxCompletionTokens: e.max_completion_tokens,
       pricing: e.pricing ?? {},
@@ -187,10 +188,11 @@ async function sync() {
       continue;
     }
 
-    // A pin without a quantization matches any endpoint from that provider; with one it is exact.
-    const endpoint = pin.includes("/")
-      ? endpoints.find((e) => e.tag === pin)
-      : endpoints.find((e) => e.provider === pin);
+    // A slug matches its own endpoint first, then any endpoint below it except a service tier
+    // one, as OpenRouter routes it: `google-ai-studio` never reaches `google-ai-studio/flex`.
+    const endpoint =
+      endpoints.find((e) => e.tag === pin) ??
+      endpoints.find((e) => e.tag?.startsWith(`${pin}/`) && !e.serviceTier);
 
     if (!endpoint) {
       console.log(`    pinned provider is no longer offered for this model — left untouched`);
