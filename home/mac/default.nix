@@ -19,7 +19,6 @@
     nurPkgs.mole
     nurPkgs.sottomano
     nurPkgs.sottovoce
-    nurPkgs.t3code
     shottr
     slack
     telegram-desktop
