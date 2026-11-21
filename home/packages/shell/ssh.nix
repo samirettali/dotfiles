@@ -8,14 +8,16 @@
   ...
 }: let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
-  # rbw's runtime directory: $XDG_RUNTIME_DIR on Linux, spelled with ssh's
-  # %i (the uid) because ssh refuses the whole file when a variable it
-  # expands is unset, as in a system service (one's reads of orion
-  # failed so on 2026-11-03); on macOS, which has none, a directory per user
-  # under $TMPDIR, which launchd sets in every user session.
+  # rbw's runtime directory: $XDG_RUNTIME_DIR on Linux; on macOS, which has
+  # none, rbw-<uid> under $TMPDIR. Both are written out, with ssh's %i for
+  # the uid, because ssh refuses the whole file, every host included, when a
+  # variable it expands is unset: a system service (one's reads of
+  # orion failed so on 2026-11-03), and Nix 2.35, which runs git without
+  # TMPDIR. The macOS path is mbp's `getconf DARWIN_USER_TEMP_DIR`, stable
+  # for the user on that machine; a new Mac has its own (docs/bootstrap.md).
   rbwAgent =
     if isDarwin
-    then "\${TMPDIR}/rbw-%i/ssh-agent-socket"
+    then "/var/folders/_8/krqz72x953s1gmwjxq30sr540000gn/T/rbw-%i/ssh-agent-socket"
     else "/run/user/%i/rbw/ssh-agent-socket";
 in {
   programs.ssh = {
