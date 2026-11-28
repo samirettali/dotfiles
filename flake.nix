@@ -267,6 +267,7 @@
               python = "minimal";
               js = "minimal";
               go = true;
+              rust = true;
             };
             modules = [
               ./home/ai.nix

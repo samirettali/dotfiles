@@ -11,6 +11,7 @@
     ./packages/dev/go.nix
     ./packages/dev/js.nix
     ./packages/dev/python.nix
+    ./packages/dev/rust.nix
     ./packages/shell
   ];
 
