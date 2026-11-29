@@ -11,8 +11,8 @@
   # rbw's runtime directory: $XDG_RUNTIME_DIR on Linux; on macOS, which has
   # none, rbw-<uid> under $TMPDIR. Both are written out, with ssh's %i for
   # the uid, because ssh refuses the whole file, every host included, when a
-  # variable it expands is unset: a system service (one's reads of
-  # orion failed so on 2026-11-03), and Nix 2.35, which runs git without
+  # variable it expands is unset: a system service (one's reads of orion
+  # failed so on 2026-11-03), and Nix 2.35, which runs git without
   # TMPDIR. The macOS path is mbp's `getconf DARWIN_USER_TEMP_DIR`, stable
   # for the user on that machine; a new Mac has its own (docs/bootstrap.md).
   rbwAgent =
