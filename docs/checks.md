@@ -11,7 +11,7 @@ mbp; individual targets are useful while iterating:
 | `make check-tests` | Fish prompts, Git ignores, `gd` ownership, JavaScript profiles, file selection, browser log filtering, the Claude cloud setup | Node, Fish, Nix, Git, lint tools |
 | `make check-pi` | Type-check all local Pi extensions, then test X Search with mocked HTTP | Nix, flake inputs |
 | `make check-herdr` | Shell hooks on a test socket and the pinned fork's integration tests | Nix, Node, Bun, Python 3 on PATH for upstream hooks |
-| `make check-eval` | mbp system, andromeda and orion activation derivations | Flake inputs available locally |
+| `make check-eval` | mbp system, a server profile from this flake alone on each Linux system, and the hosts' profiles from `servers` | Flake inputs available locally, `~/dev/servers` (or `SERVERS_HOME`) |
 | `make check-chezmoi` | Render in a temporary copy and diff against `chezmoi/` | Darwin builder, Nix, Bash, rsync, jq |
 | `make check-claude-cloud` | Render in a temporary directory and diff against `claude-cloud/home/` | Darwin builder, Nix, Bash, rsync, jq |
 
@@ -58,9 +58,12 @@ and no stored checkout credentials.
 obtains tools from the public nixpkgs revision already recorded in `flake.lock`,
 without evaluating the dotfiles flake, and has no secrets.
 
-`evaluate` runs `make check-eval-andromeda` on `ubuntu-24.04-arm`,
-`make check-eval-orion` on `ubuntu-24.04` and `make check-eval-mbp` on
-`macos-latest`. The flake has a private SSH input,
+`evaluate` runs `make check-eval-server-aarch64` on `ubuntu-24.04-arm`,
+`make check-eval-server-x86_64` on `ubuntu-24.04` and `make check-eval-mbp` on
+`macos-latest`. The server targets build a profile from `home/ai.nix` and
+`home/server.nix` with `lib.mkServerHome`, because the hosts' own profiles live
+in the private `servers` repository, which CI cannot read; `make check-eval-hosts`
+evaluates those locally. The flake has a private SSH input,
 `samirettali/skills`, so the job loads a read-only deploy key from the
 `SKILLS_DEPLOY_KEY` secret, which the infra repository generates and declares in
 `github/deploy-keys.tf`. Each host evaluates on its own platform because
@@ -76,9 +79,11 @@ built skill when running `browser.test.mjs` directly. `make check-tests` clears
 
 ## Home Manager-only Linux hosts
 
-On a non-NixOS Linux host, `make build` now builds
-`homeConfigurations.<hostname>.activationPackage` and executes its `activate`,
+On a non-NixOS Linux host, `make build` builds
+`~/dev/servers/home#homeConfigurations.<hostname>.activationPackage`, with
+`--override-input dotfiles` set to this checkout, and executes its `activate`,
 the same approach as `servers/ansible/roles/home-manager/tasks/main.yml`.
+`SERVERS_HOME` points it at another checkout of `servers/home`.
 `make build` is still an activation command and requires the usual approval.
 
 To inspect the andromeda command without running it:

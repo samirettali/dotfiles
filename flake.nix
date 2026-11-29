@@ -93,7 +93,6 @@
     systems = {
       darwin = "aarch64-darwin";
       server = "aarch64-linux";
-      # orion and vega, Hetzner dedicated servers.
       serverX86 = "x86_64-linux";
     };
 
@@ -136,16 +135,6 @@
       config = {
         allowUnfree = true;
       };
-    };
-
-    serverPkgs = import nixpkgs {
-      system = systems.server;
-      inherit (nixpkgsConfig) config;
-    };
-
-    serverX86Pkgs = import nixpkgs {
-      system = systems.serverX86;
-      inherit (nixpkgsConfig) config;
     };
 
     mkHomeSpecialArgs = {
@@ -222,82 +211,35 @@
       };
     });
 
-    homeConfigurations = {
-      andromeda = home-manager.lib.homeManagerConfiguration {
-        pkgs = serverPkgs;
-
-        extraSpecialArgs = mkHomeSpecialArgs {
-          user = serverUser;
-          hostname = "andromeda";
-          pkgs = serverPkgs;
-        };
-
+    # The servers' profiles are composed in the servers repository
+    # (home/flake.nix), from this flake's modules.
+    lib.mkServerHome = {
+      hostname,
+      system,
+      features,
+      modules,
+      extraSpecialArgs ? {},
+    }: let
+      pkgs = import nixpkgs {
+        inherit system;
+        inherit (nixpkgsConfig) config;
+      };
+    in
+      home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+        extraSpecialArgs =
+          mkHomeSpecialArgs {
+            inherit hostname pkgs;
+            user = serverUser;
+          }
+          // extraSpecialArgs;
         modules = [
           (mkHomeUserModule {
+            inherit features modules;
             user = serverUser;
-            features = {
-              c = "minimal";
-              python = "minimal";
-              js = "minimal";
-              go = true;
-            };
-            modules = [
-              ./home/ai.nix
-              ./home/server.nix
-              ./home/andromeda.nix
-            ];
           })
         ];
       };
-
-      vega = home-manager.lib.homeManagerConfiguration {
-        pkgs = serverX86Pkgs;
-
-        extraSpecialArgs = mkHomeSpecialArgs {
-          user = serverUser;
-          hostname = "vega";
-          pkgs = serverX86Pkgs;
-        };
-
-        modules = [
-          (mkHomeUserModule {
-            user = serverUser;
-            features = {
-              c = "minimal";
-              python = "minimal";
-              js = "minimal";
-              go = true;
-              rust = true;
-            };
-            modules = [
-              ./home/ai.nix
-              ./home/server.nix
-              ./home/vega.nix
-            ];
-          })
-        ];
-      };
-
-      orion = home-manager.lib.homeManagerConfiguration {
-        pkgs = serverX86Pkgs;
-
-        extraSpecialArgs = mkHomeSpecialArgs {
-          user = serverUser;
-          hostname = "orion";
-          pkgs = serverX86Pkgs;
-        };
-
-        modules = [
-          (mkHomeUserModule {
-            user = serverUser;
-            features.go = true;
-            modules = [
-              ./home/orion.nix
-            ];
-          })
-        ];
-      };
-    };
 
     darwinConfigurations = {
       mbp = darwin.lib.darwinSystem {

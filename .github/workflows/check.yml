@@ -35,24 +35,22 @@ jobs:
             --command make check-ci
 
   # The flake has a private input, samirettali/skills, reached with a read-only
-  # deploy key declared in the infra repo. Each host evaluates on its own
+  # deploy key declared in the infra repo. Each target evaluates on its own
   # platform: two NUR packages read their npm lock file during evaluation, which
   # builds their source for that platform.
   evaluate:
-    name: evaluate ${{ matrix.host }}
+    name: evaluate ${{ matrix.target }}
     # A pull request from a fork gets no secrets.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
         include:
-          - host: andromeda
+          - target: server-aarch64
             runner: ubuntu-24.04-arm
-          - host: vega
+          - target: server-x86_64
             runner: ubuntu-24.04
-          - host: orion
-            runner: ubuntu-24.04
-          - host: mbp
+          - target: mbp
             runner: macos-latest
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -72,5 +70,5 @@ jobs:
           mkdir -p ~/.ssh
           # GitHub's published host key, from https://api.github.com/meta.
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
-      - name: Evaluate ${{ matrix.host }}
-        run: make check-eval-${{ matrix.host }}
+      - name: Evaluate ${{ matrix.target }}
+        run: make check-eval-${{ matrix.target }}

@@ -5,18 +5,17 @@ cd "$(git rev-parse --show-toplevel)"
 
 host=$(hostname -s)
 if [[ $(uname -s) == Darwin ]]; then
-    config="f.darwinConfigurations.$host.config"
+    config=(".#darwinConfigurations.$host.config")
     packages="c.environment.systemPackages ++ builtins.concatMap (u: u.home.packages) (builtins.attrValues c.home-manager.users)"
 else
-    config="f.homeConfigurations.$host.config"
+    # A server's profile is composed in the servers repository (AGENTS.md).
+    config=(--override-input dotfiles . "${SERVERS_HOME:-$HOME/dev/servers/home}#homeConfigurations.$host.config")
     packages="c.home.packages"
 fi
 
 snapshot() {
-    nix eval --impure --json --expr "
+    nix eval --json --no-write-lock-file "${config[@]}" --apply "c:
       let
-        f = builtins.getFlake (toString ./.);
-        c = $config;
         # Wrappers such as neovim's keep the metadata on the package they wrap.
         entry = p: let d = builtins.parseDrvName (p.name or \"\"); u = p.unwrapped or p; in {
           name = p.pname or d.name;

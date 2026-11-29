@@ -9,7 +9,7 @@ flake output. See "The work Mac" below.
 
 ## Commands
 
-- `make build` — rebuild the current host with nix-darwin or NixOS.
+- `make build` — rebuild the current host: nix-darwin on mbp, `servers`' `home/flake.nix` on a server.
 - `make fmt` — format Git-tracked Nix files with `alejandra`. Run before committing.
 - `make check` — format/lint checks, offline tests, supported-host evaluation and chezmoi render verification; see `docs/checks.md`.
 - `make models` — refresh pinned OpenRouter provider limits, then run `make build`.
@@ -51,16 +51,21 @@ The `warning: Git tree ... is dirty` line during evaluation is benign.
 ## Repository ownership
 
 `andromeda` (Ubuntu, ARM), `vega` and `orion` (Ubuntu, x86_64) are servers where
-Nix owns only Samir's user profile. vega's is andromeda's without
-`home/andromeda.nix`, which serves andromeda's Grafana. orion's
-(`home/orion.nix`) holds only what its user units need and a shell over SSH,
-without the agents.
+Nix owns only Samir's user profile. This repository has their modules
+(`home/server.nix`, `home/ai.nix` and the rest) and `lib.mkServerHome`, which
+builds a profile from them. The private `servers` repository composes each
+host's profile in `home/flake.nix`, with what only that host runs, and takes
+this repository as its `dotfiles` input. On a server, `make build` builds
+`~/dev/servers/home` with `--override-input dotfiles` set to this checkout.
+Never add a server's `homeConfigurations` here: `make build` would activate it
+without what that host runs.
 
 | Layer | Owner | Contents |
 | --- | --- | --- |
 | System | `servers`, Ansible roles | OS packages, Docker, SSH, and anything requiring root |
 | Services | `servers`, Compose and Ansible | Containers, mounted configuration, and rendered environment files |
 | User profile | this repository, home-manager | Shell, Neovim, CLI tools, and agents |
+| Server profiles | `servers`, `home/flake.nix` | Each server's composition of this repository's modules, and what only that host runs |
 | Home-manager bootstrap | `servers`, `home-manager` role | Nix installation, clone, build, and activation |
 
 Use Ansible for anything requiring root or needed before Nix works.

@@ -1,8 +1,4 @@
-{
-  lib,
-  pkgs,
-  ...
-}: {
+_: {
   imports = [
     ./dotfiles.nix
     ./linux-shell.nix
