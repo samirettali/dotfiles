@@ -168,7 +168,7 @@
       {
         key = "t";
         name = "terminal";
-        launch = "Rex Beta";
+        launch = "Rex";
       }
       {
         key = ",";
