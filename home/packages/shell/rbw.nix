@@ -70,10 +70,9 @@ in {
       email = "samir@ettali.com";
       base_url = "https://vw.samirettali.com";
       lock_timeout = 43200;
-      pinentry =
-        if pkgs.stdenv.hostPlatform.isDarwin
-        then pinentry
-        else pkgs.pinentry-curses;
+      # The guard on every host: on the servers an SSH session that closes
+      # left pinentry-curses spinning on its gone tty, a core for days.
+      pinentry = pinentry;
     };
   };
 }
