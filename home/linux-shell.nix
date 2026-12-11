@@ -42,6 +42,18 @@
   home.packages = [pkgs.ghostty.terminfo];
 
   # genericLinux sets TERMINFO_DIRS only for systemd, which SSH
-  # shells never read; ncurses always looks in ~/.terminfo.
-  home.file.".terminfo".source = "${pkgs.ghostty.terminfo}/share/terminfo";
+  # shells never read; ncurses always looks in ~/.terminfo. Nix's ncurses never
+  # reads /usr/share/terminfo, where rex's apt package puts its entry, so
+  # pinentry (rbw unlock) failed under TERM=rex: rex's entry is compiled here,
+  # and it also reaches the hosts without rex.
+  home.file.".terminfo".source = pkgs.symlinkJoin {
+    name = "terminfo";
+    paths = [
+      "${pkgs.ghostty.terminfo}/share/terminfo"
+      (pkgs.runCommand "rex-terminfo" {nativeBuildInputs = [pkgs.ncurses];} ''
+        mkdir -p $out
+        tic -x -o $out ${./terminfo/rex.terminfo}
+      '')
+    ];
+  };
 }
