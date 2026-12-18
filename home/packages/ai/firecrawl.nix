@@ -61,7 +61,7 @@ in {
           if [ "$status" -eq 0 ]; then
             cat "$err" >&2
             exit 0
-          elif grep -q '"status":429' "$err"; then
+          elif grep -qE '"status":429|status code 429|Rate limit exceeded' "$err"; then
             limited=1
           elif grep -qE '"status":402|status code 402|Insufficient credits' "$err"; then
             keys[i]=""
