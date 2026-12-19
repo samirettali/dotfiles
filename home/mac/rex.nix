@@ -18,7 +18,7 @@
         if fg and fg.name and fg.name:find("nvim", 1, true) then
           return false
         end
-        rex.client.perform{ action = "pane.focus", args = { direction = direction } }
+        rex.session.focus_direction{ direction = direction }
         return true
       end)
     end
