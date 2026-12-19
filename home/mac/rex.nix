@@ -6,6 +6,7 @@
     rex.bind("ctrl+b>z", "pane.zoom")
     rex.bind("ctrl+b>v", "pane.split", { direction = "right" })
     rex.bind("ctrl+b>s", "pane.split", { direction = "down" })
+    rex.bind("ctrl+b>b", "client.sidebar.toggle")
     rex.unbind("shift+cmd+enter")
 
     -- Like Herdr's passthrough_commands: Neovim gets ctrl+hjkl and moves between
