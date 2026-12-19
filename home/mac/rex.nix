@@ -4,6 +4,23 @@
   # and those win over this file: keep that one empty.
   xdg.configFile."rex/init.lua".text = ''
     rex.bind("ctrl+b>z", "pane.zoom")
+    rex.bind("ctrl+b>v", "pane.split", { direction = "right" })
+    rex.bind("ctrl+b>s", "pane.split", { direction = "down" })
     rex.unbind("shift+cmd+enter")
+
+    -- Like Herdr's passthrough_commands: Neovim gets ctrl+hjkl and moves between
+    -- its own windows, then calls `rex focus` at its edge (nvim/lua/keymaps.lua).
+    local terminal = "com.superlogical.terminal"
+    for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
+      rex.bind("ctrl+" .. key, function(ctx)
+        local ok, p = pcall(rex.block.call, terminal, "process", { block_id = ctx.block_id })
+        local fg = ok and p and p.foreground
+        if fg and fg.name and fg.name:find("nvim", 1, true) then
+          return false
+        end
+        rex.client.perform{ action = "pane.focus", args = { direction = direction } }
+        return true
+      end)
+    end
   '';
 }
