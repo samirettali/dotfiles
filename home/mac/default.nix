@@ -10,6 +10,7 @@
     ./sottomano.nix
     ./desktoppr.nix
     ./aerospace.nix
+    ./rex.nix
   ];
 
   home.packages = with pkgs; [
