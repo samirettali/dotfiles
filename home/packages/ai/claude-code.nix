@@ -40,10 +40,10 @@ in {
     mcpServers.claude-design.url = "https://api.anthropic.com/v1/design/mcp";
     skills = import ./coding-agent-skills.nix {inherit inputs pkgs;};
     settings = {
-      model = "claude-opus-5-5";
+      model = "claude-opus-5-6";
       effortLevel = "high";
       # a top-level effortLevel skips models newer than the Claude Code build
-      modelSettings."claude-opus-5-5".effortLevel = "high";
+      modelSettings."claude-opus-5-6".effortLevel = "high";
       attribution.commit = "";
       attribution.pr = "";
       # Remote Control sessions otherwise append a Claude-Session trailer to
