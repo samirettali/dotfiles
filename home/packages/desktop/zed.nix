@@ -69,6 +69,9 @@
         light = "Gruvbox Light Soft";
         dark = "Fleet Dark";
       };
+      title_bar = {
+        show = "never";
+      };
       toolbar = {
         quick_actions = false;
       };
