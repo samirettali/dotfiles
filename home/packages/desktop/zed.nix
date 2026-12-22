@@ -109,6 +109,7 @@
           default = "allow";
         };
         single_file_review = true;
+        expand_terminal_card = false;
       };
       agent_servers = {
         "Claude Code" = {
