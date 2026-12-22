@@ -135,8 +135,10 @@ jq 'del(.statusLine) | .permissions.deny -= ["WebSearch", "WebFetch"]' \
 # The launcher binds the rbw vault and the sketchybar hook, which the work Mac
 # has not got, and it names every command by store path because `open` gives it
 # launchd's PATH. Dropping the bindings drops rbw, curl and sketchybar with them.
+# The work Mac has Ghostty and not Rex.
 template=$source_dir/.chezmoitemplates/sottomano-keymap.json
-jq 'del(.hooks) | .entries |= map(select(.name != "links" and .name != "vault"))' \
+jq 'del(.hooks) | .entries |= map(select(.name != "links" and .name != "vault"))
+    | walk(if type == "object" and .launch == "Rex" then .launch = "Ghostty" else . end)' \
     "$template" > "$template.tmp" && mv "$template.tmp" "$template"
 
 sed -e 's#/nix/store/[^ "]*/bin/jq#/opt/homebrew/bin/jq#g' \
@@ -166,6 +168,19 @@ awk -v kept='^(__HM_SESS_VARS_SOURCED|EDITOR|VISUAL|FZF_DEFAULT_OPTS|MANPAGER|PA
         next
     }
     { print }
+' "$template" > "$template.tmp" && mv "$template.tmp" "$template"
+
+# home-manager sources fzf's key bindings and completion from the store.
+# `fzf --fish` prints both, so the work Mac runs Homebrew's instead.
+awk '
+    held != "" && $0 !~ /if test -f \/nix\/store\/[^ ]*-fzf-[^ ]*\/share\/fzf\/completion\.fish$/ { print held }
+    { held = "" }
+    /^ *# Older and custom packages may not ship fish completions\.$/ { held = $0; next }
+    /if test -f \/nix\/store\/[^ ]*-fzf-[^ ]*\/share\/fzf\/completion\.fish$/ { skip = 1; next }
+    skip { if ($1 == "end") skip = 0; next }
+    /^ *source \/nix\/store\/[^ ]*-fzf-[^ ]*\/share\/fzf\/key-bindings\.fish$/ { sub(/source .*/, "/opt/homebrew/bin/fzf --fish | source") }
+    { print }
+    END { if (held != "") print held }
 ' "$template" > "$template.tmp" && mv "$template.tmp" "$template"
 
 # The work Mac has neither nix-shell nor rbw. Claude Code comes from its own

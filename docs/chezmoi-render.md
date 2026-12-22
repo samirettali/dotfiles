@@ -60,7 +60,8 @@ target stays a copy of what nix builds — see `dot_config/git/ignore.tmpl` and
 A binding the work Mac cannot run has to go before the store-path check reads
 the file, so the render drops it in the script rather than in the template:
 `sottomano-keymap.json` loses `hooks` and the `links` and `vault` entries, and
-with them every mention of rbw, curl and sketchybar. What is left the template
+with them every mention of rbw, curl and sketchybar. The terminal key launches
+Ghostty instead of Rex, which the work Mac has not got. What is left the template
 edits — the browser to launch, the email to type.
 
 fish's `config.fish` sources the session variables from the store. The render
