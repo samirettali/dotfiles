@@ -26,4 +26,11 @@
   };
 
   dotfiles.neovim.lspServers = lib.optionals config.features.rust ["rust_analyzer"];
+
+  dotfiles.lspSettings = lib.optionalAttrs config.features.rust {
+    rust-analyzer = {
+      check.command = "clippy";
+      cargo.features = "all";
+    };
+  };
 }

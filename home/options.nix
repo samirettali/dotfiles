@@ -12,6 +12,14 @@
         type = lib.types.listOf lib.types.str;
         default = [];
       };
+
+      # Language server settings that Neovim and Zed both send to the server,
+      # keyed by the server's settings section ("rust-analyzer", "gopls"),
+      # which is also the server's key in Zed's `lsp` setting.
+      lspSettings = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = {};
+      };
     };
 
     features = {
