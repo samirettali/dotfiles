@@ -71,6 +71,10 @@
         light = "Gruvbox Light Soft";
         dark = "Fleet Dark";
       };
+      theme_overrides = {
+        # Fleet Dark colours inlay hints like plain text; use its own hint grey.
+        "Fleet Dark".syntax.hint.color = "#6E747B";
+      };
       title_bar = {
         show = "never";
       };
