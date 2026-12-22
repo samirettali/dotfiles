@@ -5,37 +5,13 @@ local ignored = {
 	"shadow",
 }
 
+local ok, settings = pcall(require, "lsp-settings")
+
 return {
+	-- The server settings live in nix (dotfiles.lspSettings in
+	-- home/packages/dev/go.nix), shared with Zed.
 	settings = {
-		gopls = {
-			gofumpt = true,
-			codelenses = {
-				generate = true,
-				regenerate_cgo = true,
-				run_govulncheck = true,
-				test = true,
-				tidy = true,
-				upgrade_dependency = true,
-				vendor = true,
-			},
-			hints = {
-				assignVariableTypes = false,
-				compositeLiteralFields = false,
-				compositeLiteralTypes = false,
-				constantValues = false,
-				functionTypeParameters = false,
-				parameterNames = false,
-				rangeVariableTypes = false,
-			},
-			-- Every other analyzer is already on by default.
-			analyses = { shadow = true },
-			usePlaceholders = true,
-			staticcheck = true,
-			directoryFilters = { "-.git", "-.vscode", "-.idea", "-.vscode-test", "-node_modules" },
-			semanticTokens = true,
-			-- workspace/symbol skips dependencies and the standard library.
-			symbolScope = "workspace",
-		},
+		gopls = ok and settings.gopls or nil,
 	},
 	on_attach = function(_, bufnr)
 		-- Lenses run a test, go generate or go mod tidy through the built-in grx.
