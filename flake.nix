@@ -115,7 +115,10 @@
       });
 
     # Common Nix configuration
-    mkNixConfig = {username ? defaultUser, ...}: {
+    mkNixConfig = {
+      username ? defaultUser,
+      ...
+    }: {
       enable = true;
       settings = {
         allowed-users = [username];

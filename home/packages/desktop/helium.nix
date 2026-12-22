@@ -58,14 +58,15 @@
     "${profile}/WidevineCdm/${widevine-cdm.version}".source = widevine-cdm;
   };
 
-  externalExtensions = lib.mapAttrs' (id: entry:
-    lib.nameValuePair "${profile}/External Extensions/${id}.json" {
-      text = builtins.toJSON {
-        external_crx = "${chrome-extensions}/${id}.crx";
-        external_version = entry.version;
-      };
-    })
-  chrome-extensions.entries;
+  externalExtensions =
+    lib.mapAttrs' (id: entry:
+      lib.nameValuePair "${profile}/External Extensions/${id}.json" {
+        text = builtins.toJSON {
+          external_crx = "${chrome-extensions}/${id}.crx";
+          external_version = entry.version;
+        };
+      })
+    chrome-extensions.entries;
 in {
   home.packages = [helium];
 

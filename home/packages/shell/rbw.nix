@@ -72,7 +72,7 @@ in {
       lock_timeout = 3600;
       # The guard on every host: on the servers an SSH session that closes
       # left pinentry-curses spinning on its gone tty, a core for days.
-      pinentry = pinentry;
+      inherit pinentry;
     };
   };
 }
