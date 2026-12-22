@@ -51,6 +51,13 @@
       };
       format_on_save = "on";
       lsp_results_location = "picker";
+      lsp = {
+        # The same server settings as home/dotfiles/nvim/after/lsp/rust_analyzer.lua.
+        rust-analyzer.initialization_options = {
+          check.command = "clippy";
+          cargo.features = "all";
+        };
+      };
       tab_size = 4;
       tab_bar = {
         "show_nav_history_buttons" = false;
