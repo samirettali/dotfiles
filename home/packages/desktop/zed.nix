@@ -163,6 +163,13 @@
     ];
     userKeymaps = [
       {
+        # Frees cmd-h, which hides the app, for cmd-k cmd-h (call hierarchy).
+        # Not a null binding: that would also disable cmd-h in the pickers.
+        unbind = {
+          cmd-h = "zed::Hide";
+        };
+      }
+      {
         # The same pickers as in Neovim.
         context = "vim_mode == normal && !menu || !Editor && !Terminal";
         bindings = {
