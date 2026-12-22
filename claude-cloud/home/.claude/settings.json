@@ -12,6 +12,7 @@
   "effortLevel": "high",
   "enableArtifact": false,
   "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "75",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
     "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL": "1",
     "DISABLE_AUTOUPDATER": "1",
@@ -19,9 +20,9 @@
     "DISABLE_FEEDBACK_COMMAND": "1",
     "ENABLE_TOOL_SEARCH": "true"
   },
-  "model": "claude-opus-5-5",
+  "model": "claude-opus-5-6",
   "modelSettings": {
-    "claude-opus-5-5": {
+    "claude-opus-5-6": {
       "effortLevel": "high"
     }
   },
@@ -64,6 +65,7 @@
       "Working"
     ]
   },
+  "subagentPromptCacheTtl": "1h",
   "theme": "auto",
   "tui": "fullscreen"
 }
