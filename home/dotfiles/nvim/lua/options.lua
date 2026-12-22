@@ -14,7 +14,9 @@ vim.opt.number = true
 vim.opt.relativenumber = true
 vim.opt.laststatus = 3
 vim.opt.clipboard = "unnamedplus"
-if os.getenv("SSH_TTY") then
+-- Rex reaches a server without sshd, so SSH_TTY alone misses it.
+local desktop = vim.fn.has("mac") == 1 or vim.env.DISPLAY or vim.env.WAYLAND_DISPLAY
+if vim.env.SSH_TTY or not desktop then
 	vim.g.clipboard = "osc52"
 end
 vim.opt.signcolumn = "yes"
