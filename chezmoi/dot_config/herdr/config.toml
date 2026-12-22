@@ -85,6 +85,10 @@ name = "andromeda"
 icon = " "
 name = "mbp"
 
+[ui.sidebar.machines.labels.vega]
+icon = " "
+name = "vega"
+
 [ui.sidebar.machines.labels.work]
 icon = "󰃖 "
 name = "work"
@@ -97,7 +101,7 @@ guides = "indent"
 rows = [["state_icon", "tab", "spacer", "agent"]]
 
 [ui.sound]
-enabled = true
+enabled = false
 
 [ui.toast]
 delivery = "off"
