@@ -163,6 +163,20 @@
     ];
     userKeymaps = [
       {
+        # The same pickers as in Neovim.
+        context = "vim_mode == normal && !menu || !Editor && !Terminal";
+        bindings = {
+          ctrl-f = "file_finder::Toggle";
+        };
+      }
+      {
+        # The Git panel has its own ctrl-g chords: fetch, push, pull.
+        context = "vim_mode == normal && !menu || !Editor && !Terminal && !GitPanel";
+        bindings = {
+          ctrl-g = "text_finder::Toggle";
+        };
+      }
+      {
         context = "Pane";
         bindings = {
           ctrl-shift-tab = "pane::ActivatePreviousItem";
