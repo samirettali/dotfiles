@@ -41,6 +41,23 @@ return {
     },
     ["check"] = {
       ["command"] = "clippy"
+    },
+    ["inlayHints"] = {
+      ["bindingModeHints"] = {
+        ["enable"] = true
+      },
+      ["closureCaptureHints"] = {
+        ["enable"] = true
+      },
+      ["expressionAdjustmentHints"] = {
+        ["enable"] = "reborrow"
+      },
+      ["implicitDrops"] = {
+        ["enable"] = "with_drop_glue"
+      },
+      ["lifetimeElisionHints"] = {
+        ["enable"] = "skip_trivial"
+      }
     }
   }
 }

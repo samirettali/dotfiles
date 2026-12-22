@@ -31,6 +31,17 @@
     rust-analyzer = {
       check.command = "clippy";
       cargo.features = "all";
+      # What the compiler inserts on its own, for learning Rust. They show only
+      # when inlay hints are on.
+      inlayHints = {
+        lifetimeElisionHints.enable = "skip_trivial";
+        # Auto-borrows and auto-derefs only.
+        expressionAdjustmentHints.enable = "reborrow";
+        bindingModeHints.enable = true;
+        closureCaptureHints.enable = true;
+        # Only values whose drop runs code: String, Vec, Box.
+        implicitDrops.enable = "with_drop_glue";
+      };
     };
   };
 }
