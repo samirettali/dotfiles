@@ -14,7 +14,7 @@ export default function (pi: ExtensionAPI) {
 
 			await ctx.ui.custom((_tui, theme, keybindings, done) => {
 				const content = new Text(prompt, 1, 0);
-				let contentLines: string[] = [];
+				let contentLines: readonly string[] = [];
 				let renderedWidth = 0;
 				let scrollOffset = 0;
 				let pageSize = 1;
