@@ -60,9 +60,13 @@
     # Make Helium the default browser. Home Manager's activation, which runs
     # before this, has already registered its copy with LaunchServices.
     # macOS may reject programmatic browser changes until the user approves the
-    # browser's own default-browser prompt once, so keep this best-effort.
-    "''${user_cmd[@]}" ${lib.getExe pkgs.duti} -s ${heliumBundleId} http || true
-    "''${user_cmd[@]}" ${lib.getExe pkgs.duti} -s ${heliumBundleId} https || true
+    # browser's own default-browser prompt once, so keep this best-effort, and
+    # skip a scheme Helium already handles: macOS rejects even that with -54.
+    for scheme in http https; do
+      if [[ "$("''${user_cmd[@]}" ${lib.getExe pkgs.duti} -d "$scheme")" != ${heliumBundleId} ]]; then
+        "''${user_cmd[@]}" ${lib.getExe pkgs.duti} -s ${heliumBundleId} "$scheme" || true
+      fi
+    done
 
     # users.users.<name>.shell only reaches users in users.knownUsers, which
     # must not hold the admin user, so the login shell is set here.
