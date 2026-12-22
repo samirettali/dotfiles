@@ -50,6 +50,7 @@
         "git_diff" = false;
       };
       format_on_save = "on";
+      lsp_results_location = "picker";
       tab_size = 4;
       tab_bar = {
         "show_nav_history_buttons" = false;
