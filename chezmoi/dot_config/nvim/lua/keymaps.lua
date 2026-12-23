@@ -28,7 +28,12 @@ vim.keymap.set("n", "<leader>lq", vim.diagnostic.setqflist, { desc = "vim.diagno
 vim.keymap.set("n", "<leader>lc", vim.diagnostic.setloclist, { desc = "vim.diagnostic.setloclist()" })
 
 -- nnoremap <silent><esc><esc> :nohlsearch<CR>
-vim.keymap.set("n", "<esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlights" })
+-- Neovim clears multicursors with ctrl+l, which moves the focus here. gQ brings
+-- them back.
+vim.keymap.set("n", "<esc>", function()
+	vim.cmd.nohlsearch()
+	vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
+end, { desc = "Clear search highlights and multicursors" })
 
 vim.keymap.set("n", "<leader>ta", function()
 	vim.lsp.enable("copilot", not vim.lsp.is_enabled("copilot"))
