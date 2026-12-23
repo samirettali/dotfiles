@@ -93,8 +93,8 @@ def log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
-# The groups that get a figure in the bar, crypto first. The macro group
-# (indices, currencies, commodities) has no market cap and gets none.
+# The groups that get a figure in the bar, crypto first. Indices,
+# currencies and commodities have no market cap and get none.
 SIDES = ("crypto", "stocks")
 
 

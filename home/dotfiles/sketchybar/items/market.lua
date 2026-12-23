@@ -7,8 +7,8 @@ local separator = require("separator")
 
 -- Crypto and stocks, one figure each in the bar: the change of their total
 -- market cap, crypto first. Clicking either opens a popup with every price and
--- its change, under a heading per group. The macro group (indices, currencies,
--- commodities) has no market cap and so no figure in the bar.
+-- its change, under a heading per group. Indices, currencies and commodities
+-- have no market cap and so no figure in the bar.
 --
 -- MARKETS, set in sketchybarrc, is the list declared in `home/mac/sketchybar.nix`.
 -- Prices are pushed by `market-sketchybar`, a launchd agent holding Binance's
@@ -39,7 +39,10 @@ local HEADING_DROP = -7
 local SIDES = {
 	{ key = "crypto", title = "Crypto" },
 	{ key = "stocks", title = "Stocks" },
-	{ key = "macro", title = "Macro" },
+	{ key = "indices", title = "Indices" },
+	{ key = "volatility", title = "Volatility" },
+	{ key = "forex", title = "Forex" },
+	{ key = "commodities", title = "Commodities" },
 }
 
 local function read_json(path)

@@ -48,10 +48,10 @@
   '';
 
   # Every price followed, in the order the popup lists them. Crypto comes from
-  # Binance against USDT; stocks and the macro group (indices, currencies,
-  # commodities) from Yahoo Finance under Yahoo's symbol. TradingView, under its
-  # own symbol, says which session each Yahoo market is in. Only crypto and
-  # stocks have a market cap, and so a figure in the bar.
+  # Binance against USDT; stocks, indices, currencies and commodities
+  # from Yahoo Finance under Yahoo's symbol. TradingView, under its own symbol,
+  # says which session each Yahoo market is in. Only crypto and stocks have a
+  # market cap, and so a figure in the bar.
   markets = let
     crypto = name: {
       symbol = "${name}USDT";
@@ -66,10 +66,9 @@
       name = symbol;
       tradingview = "${exchange}:${symbol}";
     };
-    macro = symbol: name: tradingview: {
-      inherit symbol name tradingview;
+    other = group: symbol: name: tradingview: {
+      inherit group symbol name tradingview;
       source = "yahoo";
-      group = "macro";
     };
   in
     builtins.toFile "markets.json" (builtins.toJSON [
@@ -84,12 +83,21 @@
       (stock "NASDAQ" "SPCX")
       (stock "NASDAQ" "INTC")
       (stock "NASDAQ" "AAOI")
-      (macro "EURUSD=X" "EURUSD" "FX:EURUSD" // {decimals = 4;})
-      (macro "^VIX" "VIX" "CBOE:VIX")
-      (macro "GC=F" "GOLD" "COMEX:GC1!")
-      (macro "CL=F" "OIL" "NYMEX:CL1!")
-      (macro "^GSPC" "SPX" "SP:SPX")
-      (macro "^NDX" "NDX" "NASDAQ:NDX")
+      # Vanguard's FTSE Global All-Cap ETF: VALL elsewhere, VGLA on Xetra.
+      (other "indices" "VGLA.DE" "VALL" "XETR:VGLA" // {decimals = 3;})
+      (other "indices" "^GSPC" "SPX" "SP:SPX")
+      (other "indices" "^NDX" "NDX" "NASDAQ:NDX")
+      # Expected volatility: of the S&P 500, Treasuries, gold and oil.
+      (other "volatility" "^VIX" "VIX" "CBOE:VIX")
+      (other "volatility" "^MOVE" "MOVE" "TVC:MOVE")
+      (other "volatility" "^GVZ" "GVZ" "CBOE:GVZ")
+      (other "volatility" "^OVX" "OVX" "CBOE:OVX")
+      (other "forex" "EURUSD=X" "EURUSD" "FX:EURUSD" // {decimals = 4;})
+      (other "forex" "GBPUSD=X" "GBPUSD" "FX:GBPUSD" // {decimals = 4;})
+      (other "forex" "USDJPY=X" "USDJPY" "FX:USDJPY")
+      (other "commodities" "GC=F" "GOLD" "COMEX:GC1!")
+      (other "commodities" "CL=F" "OIL" "NYMEX:CL1!")
+      (other "commodities" "SI=F" "SILVER" "COMEX:SI1!")
     ]);
 in {
   programs.sketchybar = {

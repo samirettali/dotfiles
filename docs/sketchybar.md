@@ -87,9 +87,11 @@ Nothing polls.
 
 `items/market.lua` shows a chart icon and two figures, crypto then stocks: the change of each side's total market cap.
 The list lives in `home/mac/sketchybar.nix`, in popup order; `sketchybarrc` hands its JSON to the item as `MARKETS`, and the LaunchAgent passes the same file to the watcher.
-Clicking the item opens a popup with every market under a Crypto, a Stocks and a Macro heading. Crypto and stocks are sorted by market cap, largest first; macro keeps the list's order.
-The macro group holds indices, currencies and commodities from Yahoo; they have no market cap, so they get no figure in the bar.
-A row reads name, price and change. Prices carry two decimals, EURUSD four. A dot after the name shows the session in TradingView's colours: teal open, orange pre-market, light blue after-hours, purple overnight, grey closed.
+Clicking the item opens a popup with every market under a Crypto, a Stocks, an Indices, a Volatility, a Forex and a Commodities heading. Crypto and stocks are sorted by market cap, largest first; the other groups keep the list's order.
+Indices, currencies and commodities come from Yahoo; they have no market cap, so they get no figure in the bar.
+VALL, Vanguard's FTSE Global All-Cap ETF, sits under Indices: as a stock, its cap would count in the stocks figure. Its Xetra ticker is `VGLA`, so the list follows `VGLA.DE` in euros and shows it as VALL.
+Volatility holds the volatility the options market expects, not prices: VIX for the S&P 500, MOVE for Treasuries, GVZ for gold and OVX for oil. Yahoo names `^MOVE` wrongly, but its value matches TradingView's `TVC:MOVE`.
+A row reads name, price and change. Prices carry two decimals, VALL three, EURUSD and GBPUSD four. A dot after the name shows the session in TradingView's colours: teal open, orange pre-market, light blue after-hours, purple overnight, grey closed.
 A label carries one colour, so the dot is the row's background image, moved past the name by the image's `padding_left`; `home/mac/sketchybar-dots.py` draws one PNG per session at build time and `sketchybarrc` passes their directory as `MARKET_DOTS`.
 Popup rows default to the bar's height, so the item sets `popup.height`; a popup cell grows to its item's background, so an invisible, taller background on a heading opens the space between groups.
 Clicking a row opens the market on Binance or Yahoo Finance.
