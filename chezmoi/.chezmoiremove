@@ -18,7 +18,6 @@
 .config/nvim/lua/plugins/auto-dark-mode.lua
 .config/nvim/lua/plugins/codediff.lua
 .config/nvim/lua/plugins/copilot.lua
-.config/nvim/lua/plugins/dap.lua
 .config/nvim/lua/plugins/nightfly.lua
 .config/nvim/lua/plugins/snippets
 .config/nvim/lua/plugins/wayfinder.lua

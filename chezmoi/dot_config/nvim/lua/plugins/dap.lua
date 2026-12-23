@@ -1,0 +1,200 @@
+-- Installed but not loaded: together they take 6 to 10ms on every start.
+vim.pack.add({
+	"https://github.com/mfussenegger/nvim-dap",
+	"https://github.com/leoluz/nvim-dap-go",
+	"https://github.com/mfussenegger/nvim-dap-python",
+	"https://github.com/igorlfs/nvim-dap-view",
+}, { load = function() end })
+
+local function setup()
+	for _, plugin in ipairs({ "nvim-dap", "nvim-dap-go", "nvim-dap-python", "nvim-dap-view" }) do
+		vim.cmd.packadd(plugin)
+	end
+
+	local dap = require("dap")
+
+	require("dap-view").setup({
+		auto_toggle = true,
+		winbar = { controls = { enabled = true } },
+		windows = { terminal = { hide = { "go" } } },
+	})
+
+	require("dap-go").setup()
+
+	local python = require("dap-python")
+	-- uv downloads debugpy the first time, so nothing has to install it.
+	python.setup("uv")
+	local python_adapter = dap.adapters.python
+	dap.adapters.python = function(callback, config)
+		python_adapter(function(adapter)
+			if adapter.type == "executable" then
+				-- Otherwise uv writes .venv and uv.lock into the project.
+				table.insert(adapter.args, 2, "--no-project")
+			end
+			callback(adapter)
+		end, config)
+	end
+	dap.adapters.debugpy = dap.adapters.python
+
+	-- The default misses a project that has pytest only as a dependency.
+	python.test_runner = function()
+		local files = vim.fs.find(
+			{ "pytest.ini", "manage.py", "pyproject.toml" },
+			{ upward = true, path = vim.fn.expand("%:p:h"), limit = math.huge }
+		)
+		for _, file in ipairs(files) do
+			local name = vim.fs.basename(file)
+			if name == "manage.py" then
+				return "django"
+			elseif name == "pytest.ini" or table.concat(vim.fn.readfile(file), "\n"):find("pytest", 1, true) then
+				return "pytest"
+			end
+		end
+		return "unittest"
+	end
+
+	-- The work Mac has no Rust.
+	if vim.fn.executable("cargo") == 1 and vim.fn.executable("lldb-dap") == 1 then
+		local building = false
+		local directory
+
+		---Builds with cargo, then fills in the executable to debug.
+		local function build(config, on_config)
+			if building then
+				vim.notify("cargo is already building", vim.log.levels.WARN)
+				return
+			end
+			-- A rerun can start from the dap-view panel or from the source of a library
+			-- the program stepped into. Both keep the directory of the last build.
+			local current = vim.fn.expand("%:p:h")
+			local cargo_home = vim.env.CARGO_HOME or vim.fs.normalize("~/.cargo")
+			if
+				vim.bo.filetype == "rust"
+				and vim.fn.filewritable(current) == 2 -- a directory; the standard library is read-only
+				and not vim.startswith(current, cargo_home .. "/")
+			then
+				directory = current
+			end
+
+			local testing = config.cargo[1] == "test"
+			local command = vim.list_extend({ "cargo" }, config.cargo)
+			vim.notify(table.concat(command, " "))
+			table.insert(command, "--message-format=json-render-diagnostics")
+
+			vim.system(
+				command,
+				{ text = true, cwd = directory },
+				vim.schedule_wrap(function(result)
+					building = false
+					if result.code ~= 0 then
+						vim.notify(result.stderr, vim.log.levels.ERROR)
+						return
+					end
+
+					local artifacts = {}
+					for line in vim.gsplit(result.stdout, "\n", { trimempty = true }) do
+						local ok, message = pcall(vim.json.decode, line, { luanil = { object = true } })
+						-- `cargo test` also builds the normal binaries and the examples.
+						if ok and message.executable and message.profile.test == testing then
+							table.insert(artifacts, message)
+						end
+					end
+					if #artifacts == 0 then
+						vim.notify("cargo built nothing to debug", vim.log.levels.WARN)
+						return
+					end
+
+					require("dap.ui").pick_if_many(artifacts, "Executable: ", function(artifact)
+						return artifact.target.kind[1] .. " " .. artifact.target.name
+					end, function(artifact)
+						if not artifact then
+							return
+						end
+						local sysroot =
+							vim.trim(vim.system({ "rustc", "--print", "sysroot" }, { text = true }):wait().stdout)
+						on_config(vim.tbl_extend("force", config, {
+							program = artifact.executable,
+							-- Where `cargo test` and `cargo run` start it.
+							cwd = testing and vim.fs.dirname(artifact.manifest_path) or vim.fn.getcwd(),
+							-- What rust-lldb loads, so that String, Vec and Option show their values.
+							initCommands = {
+								("command script import '%s/lib/rustlib/etc/lldb_lookup.py'"):format(sysroot),
+							},
+						}))
+					end)
+				end)
+			)
+			-- Set last: vim.system throws when it cannot start cargo.
+			building = true
+		end
+
+		dap.adapters.cargo = { type = "executable", command = "lldb-dap", enrich_config = build }
+		-- For the `lldb` entries of a project's launch.json.
+		dap.adapters.lldb = { type = "executable", command = "lldb-dap" }
+		dap.configurations.rust = {
+			{ type = "cargo", request = "launch", name = "Debug", cargo = { "build" } },
+			{ type = "cargo", request = "launch", name = "Debug tests", cargo = { "test", "--no-run" } },
+		}
+		-- lldb-dap restarts a rebuilt program with the old breakpoints. Without this
+		-- capability nvim-dap ends the session and starts a new one.
+		dap.listeners.after.event_capabilities["rust-restart"] = function(session)
+			if session.config.type == "cargo" then
+				session.capabilities.supportsRestartRequest = false
+			end
+		end
+	end
+
+	vim.keymap.set("n", "<leader>tb", dap.toggle_breakpoint, { desc = "DAP: toggle breakpoint" })
+	vim.keymap.set("n", "<leader>tB", function()
+		vim.ui.input({ prompt = "Breakpoint condition: " }, function(condition)
+			if condition then
+				dap.set_breakpoint(condition)
+			end
+		end)
+	end, { desc = "DAP: set conditional breakpoint" })
+	vim.keymap.set("n", "<leader>dc", dap.continue, { desc = "DAP: start, or continue to the next breakpoint" })
+	vim.keymap.set("n", "<leader>gc", dap.run_to_cursor, { desc = "DAP: run to cursor" })
+	vim.keymap.set("n", "<leader>dd", function()
+		if vim.bo.filetype == "go" then
+			require("dap-go").debug_test()
+		elseif vim.bo.filetype == "python" then
+			require("dap-python").test_method()
+		elseif vim.bo.filetype == "rust" and dap.configurations.rust then
+			dap.run(dap.configurations.rust[2])
+		end
+	end, { desc = "DAP: debug test" })
+
+	local step_keys = {
+		["<Right>"] = { dap.step_over, "DAP: step over" },
+		["<Down>"] = { dap.step_into, "DAP: step into" },
+		["<Up>"] = { dap.step_out, "DAP: step out" },
+	}
+
+	-- The arrows step only while a session is open. A crashed adapter closes its
+	-- session where keymaps cannot change, so this waits for the main loop.
+	local mapped = false
+	dap.listeners.on_session["step-keys"] = vim.schedule_wrap(function()
+		local open = dap.session() ~= nil
+		if open == mapped then
+			return
+		end
+		mapped = open
+		for key, step in pairs(step_keys) do
+			if open then
+				vim.keymap.set("n", key, step[1], { desc = step[2] })
+			else
+				vim.keymap.del("n", key)
+			end
+		end
+	end)
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+	-- flutter-tools, on the work Mac, debugs only if it finds nvim-dap.
+	pattern = { "dart", "go", "python", "rust" },
+	callback = function(args)
+		-- `once` would run this once per pattern.
+		vim.api.nvim_del_autocmd(args.id)
+		setup()
+	end,
+})
