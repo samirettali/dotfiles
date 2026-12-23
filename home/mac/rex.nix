@@ -3,6 +3,8 @@
   # ~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json,
   # and those win over this file: keep that one empty.
   xdg.configFile."rex/init.lua".text = ''
+    rex.bind("ctrl+b>c", "client.tab.new")
+    rex.bind("ctrl+b>x", "client.tab.close")
     rex.bind("ctrl+b>z", "pane.zoom")
     rex.bind("ctrl+b>v", "pane.split", { direction = "right" })
     rex.bind("ctrl+b>s", "pane.split", { direction = "down" })
