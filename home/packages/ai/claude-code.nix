@@ -104,43 +104,53 @@ in {
         type = "command";
         command = lib.getExe usageStatusLine;
       };
-      hooks =
-        {
-          WorktreeCreate = [
+      hooks = {
+        WorktreeCreate = [
+          {
+            hooks = [
+              {
+                type = "command";
+                command = "bash '${worktreeHook}' create";
+              }
+            ];
+          }
+        ];
+        WorktreeRemove = [
+          {
+            hooks = [
+              {
+                type = "command";
+                command = "bash '${worktreeHook}' remove";
+              }
+            ];
+          }
+        ];
+        SessionStart =
+          lib.optional herdrEnabled {
+            matcher = "*";
+            hooks = [
+              {
+                type = "command";
+                command = "bash '${herdrHook}' session";
+                timeout = 10;
+              }
+            ];
+          }
+          ++ [
+            # What `rex skill setup` writes, which cannot edit a store file. Rex
+            # needs it to resume Claude Code after a server restart, and does not
+            # put its CLI on PATH.
             {
               hooks = [
                 {
                   type = "command";
-                  command = "bash '${worktreeHook}' create";
+                  command = ''[ -z "$REX_BIN_DIR" ] || "$REX_BIN_DIR/rex" __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'';
+                  timeout = 5;
                 }
               ];
             }
           ];
-          WorktreeRemove = [
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = "bash '${worktreeHook}' remove";
-                }
-              ];
-            }
-          ];
-        }
-        // lib.optionalAttrs herdrEnabled {
-          SessionStart = [
-            {
-              matcher = "*";
-              hooks = [
-                {
-                  type = "command";
-                  command = "bash '${herdrHook}' session";
-                  timeout = 10;
-                }
-              ];
-            }
-          ];
-        };
+      };
       env = {
         CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL = "1";
         # CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"; # TODO
