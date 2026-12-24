@@ -21,6 +21,9 @@ instant one, such as a market terminal that only flashes a price that changed.
 Numeric accessibility requirements are different from visual defaults: a project
 can override the second, never the first.
 
+`references/palettes.md` collects color combinations Samir likes, grouped as
+everyday or bold. They are candidates for new projects, not a shared palette.
+
 The skill needs no runtime, network request, external skill, theme catalog, or
 project log. References live beside the entry point and load by task.
 
@@ -51,6 +54,7 @@ upstream prompts. These are the inspected snapshots, not runtime dependencies.
 | [Shiv's 13 microinteractions reel](https://www.instagram.com/reels/DgsEoveSQFd/) | Sliding tabs, counting numbers, growing cards, icon morphing, slide direction, animated sorting, live drag, undo in place | Magnetic buttons, mouse spotlight, labels shown only on hover or focus, counting on live figures |
 | [David Feldman's transitions reel](https://www.instagram.com/reels/Dg_YniKNg2k/) | Hold to confirm and button to progress case by case, skeleton handoff | Toggle squash, magnetic button, leading-edge tab glide, search expand, velocity tilt, liquid heart |
 | [Ctrl V Code's modal reel](https://www.instagram.com/reels/DgtsoFSh_rj/) | Scroll lock, scrollbar compensation, overscroll containment, iOS fallback | Nothing |
+| [All in Motion's colour combos post](https://www.instagram.com/p/DdJadwJjeVq) | Five bold pairs, with measured contrast | Its cover and closing slide, which give no color values |
 
 Two more reels added no rule: [perceived speed](https://www.instagram.com/reels/Dg-TRrYzdD_/)
 was already covered, with stricter conditions on optimistic updates, and

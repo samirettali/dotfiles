@@ -57,10 +57,11 @@ Resolve these paths relative to this skill, not the project:
 | Keyboard, assistive technology, contrast, targets, or text resizing | [Accessibility](references/accessibility.md) |
 | Visual direction, typography, color, layout, responsiveness, or motion | [Visual decisions](references/visual.md) |
 | Tabs, modals, carousels, skeletons, hold or progress buttons, cards, or reorderable lists | [Components](references/components.md) |
+| Choosing colors for a new project, or saving a combination | [Color combinations](references/palettes.md) |
 | Reviewing or verifying an implementation | [Verification](references/verification.md) |
 
-A new screen or whole-flow review needs all of them, with only the sections of
-Components that apply. A focused change needs only its relevant references and
+A new screen or whole-flow review needs all of them except Color combinations,
+with only the sections of Components that apply. A focused change needs only its relevant references and
 verification. If a reference cannot be read, name
 the gap rather than claiming its checks passed.
 
