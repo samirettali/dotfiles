@@ -30,6 +30,12 @@
       # Ubuntu's stock prompt and colors, which the hand-kept .bashrc had.
       initExtra = ''
         PS1='\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+
+        # rbw-pinentry prompts only with this variable. fish.nix has the same
+        # function, but the servers have no fish.
+        rbw() {
+          PINENTRY_USER_DATA=rbw-interactive command rbw "$@"
+        }
       '';
 
       shellAliases = {
