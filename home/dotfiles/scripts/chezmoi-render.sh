@@ -58,10 +58,10 @@ templates=(
 
 # Paths the render neither copies nor deletes: files written by hand for the
 # work Mac, the templates that replace a copied file, the plugin lock, since
-# the work Mac resolves its own plugin versions, and the rbw wrapper, since the
-# work Mac has not got rbw.
+# the work Mac resolves its own plugin versions, and the rbw wrapper and the Rex
+# plugin, since the work Mac has neither rbw nor Rex.
 declare -A skipped=(
-    [.config/nvim]='lua/plugins/roslyn.lua lua/plugins/flutter.lua lua/plugins/init.lua lua/plugins/init.lua.tmpl lua/lsp-servers.lua nvim-pack-lock.json'
+    [.config/nvim]='lua/plugins/roslyn.lua lua/plugins/flutter.lua lua/plugins/init.lua lua/plugins/init.lua.tmpl lua/plugins/rex-relay.lua lua/lsp-servers.lua nvim-pack-lock.json'
     [.config/fish/functions]='rbw.fish'
 )
 
@@ -146,6 +146,9 @@ jq 'del(.hooks) | .entries |= map(select(.name != "links" and .name != "vault"))
 sed -e 's#/nix/store/[^ "]*/bin/jq#/opt/homebrew/bin/jq#g' \
     -e 's#/nix/store/[^ "]*/bin/spotctl#{{ .chezmoi.homeDir }}/go/bin/spotctl#g' \
     "$template" > "$template.tmp" && mv "$template.tmp" "$template"
+
+template=$source_dir/.chezmoitemplates/nvim-plugins-init.lua
+sed '/^require("plugins\.rex-relay")$/d' "$template" > "$template.tmp" && mv "$template.tmp" "$template"
 
 # git names three commands by store path: the credential helper home-manager
 # writes for gh, the ssh-keygen that signs, and the bun that reads bun.lockb,

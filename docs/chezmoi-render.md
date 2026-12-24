@@ -64,6 +64,8 @@ with them every mention of rbw, curl and sketchybar. The terminal key launches
 Ghostty instead of Rex, which the work Mac has not got. What is left the template
 edits — the browser to launch, the email to type.
 
+Neovim's `rex-relay` plugin is not copied, and neither is the line that loads it.
+
 fish's `config.fish` sources the session variables from the store. The render
 puts in its place only the ones the work Mac can use — the editor, the man
 pager, the fzf options and `~/.local/bin` on the PATH — and drops the
