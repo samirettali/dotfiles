@@ -62,7 +62,13 @@ in {
       # Codex searches the web by default ("cached"); searches go through
       # Firecrawl instead, see docs/ai/firecrawl.md.
       web_search = "disabled";
-      features.context_management.experimental_mode = true;
+      features = {
+        context_management.experimental_mode = true;
+        # The TUI starts a shared background server that wants a complete
+        # package (codex-package.json), which the NUR derivation lacks, and
+        # that updates itself outside nix.
+        daemon_auto_start = false;
+      };
       hooks.state."${codexHome}/hooks.json:session_start:0:0" = {
         # The hash covers the command, which names the home directory.
         trusted_hash =
