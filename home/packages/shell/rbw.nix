@@ -5,21 +5,51 @@
 }: let
   pinentry = pkgs.writeShellApplication {
     name = "rbw-pinentry";
+    runtimeInputs = [pkgs.coreutils pkgs.unixtools.ps];
     text = ''
-      # rbw passes `--timeout 0`. An SSH request unlocks on the tty of the last
-      # rbw command, and once that tty is closed pinentry-curses spins on it
-      # forever; a timeout ends the prompt.
-      if [[ "''${PINENTRY_USER_DATA:-}" == "rbw-interactive" ]]; then
-        args=()
-        while (($#)); do
-          if [[ "$1" == --timeout ]]; then
+      # rbw's SSH agent reuses the environment of the last rbw command, so an
+      # ssh on a locked vault would prompt on that command's tty, over whatever
+      # runs there now. Prompt only where an rbw command is in the foreground,
+      # waiting for the answer.
+      rbw_waits_on() {
+        local stat comm
+        while read -r stat comm; do
+          if [[ "$stat" == *+* && "''${comm##*/}" == rbw ]]; then
+            return 0
+          fi
+        done < <(ps -t "''${1#/dev/}" -o stat= -o comm= 2>/dev/null)
+        return 1
+      }
+
+      # rbw passes `--timeout 0`, and pinentry-curses spins forever on a tty
+      # that is closed during the prompt; a timeout ends it.
+      args=()
+      tty=
+      while (($#)); do
+        case "$1" in
+          --timeout)
             args+=(--timeout 60)
             shift 2
-          else
+            ;;
+          --ttyname)
+            tty="$2"
+            args+=(--ttyname "$2")
+            shift 2
+            ;;
+          *)
             args+=("$1")
             shift
-          fi
-        done
+            ;;
+        esac
+      done
+
+      if [[ "''${PINENTRY_USER_DATA:-}" == "rbw-interactive" && -n "$tty" ]] && rbw_waits_on "$tty"; then
+        # Ctrl-C kills rbw but not the prompt, which would stay on the tty and
+        # take the keys of the next program. exec keeps the PID to end.
+        prompt=$$
+        while sleep 0.2 && kill -0 "$prompt"; do
+          rbw_waits_on "$tty" || kill "$prompt"
+        done </dev/null &>/dev/null &
         exec ${lib.getExe pkgs.pinentry-curses} "''${args[@]}"
       fi
 
@@ -27,7 +57,7 @@
       while IFS= read -r request; do
         case "$request" in
           GETPIN*)
-            printf 'ERR 83886179 pinentry disabled for non-interactive rbw calls\n'
+            printf 'ERR 83886179 no rbw command is waiting on this terminal\n'
             exit 0
             ;;
           BYE*)
