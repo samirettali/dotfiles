@@ -8,6 +8,7 @@ Each lives under `~/dev` with its own `AGENTS.md`. Read it before working on the
 - sottocasa — multi-tenant booking product: Go API, React owner panel.
 - sottovoce — macOS menu bar dictation app.
 - pulse — macOS menu bar app for live prices and timezone clocks.
+- ui — `@samirettali/ui`, the React components my sites share: behavior only, the style stays in each site.
 - infra — OpenTofu for the accounts: GitHub settings, Actions secrets, the state bucket.
 - spotctl — agent-friendly Spotify CLI in Go.
 - fluxctl — agent-friendly Miniflux CLI in Go, for recaps of what I follow.

@@ -16,13 +16,19 @@ applies by default, and a project skips one by recording the override and its
 reason in `DESIGN.md`. Before that, the skill left all such values to the project.
 
 Fonts, palettes, radii, density, page families, and exact motion timings still
-belong to the project. So does the choice between an interface that moves and an
-instant one, such as a market terminal that only flashes a price that changed.
+belong to the project. So does how much an interface moves, down to a market
+terminal that only flashes a price that changed.
 Numeric accessibility requirements are different from visual defaults: a project
 can override the second, never the first.
 
 `references/palettes.md` collects color combinations Samir likes, grouped as
 everyday or bold. They are candidates for new projects, not a shared palette.
+
+The skill holds the rules, because they apply to native apps too, and
+`@samirettali/ui` implements them for React. The skill links the library and does
+not list its components, and a site's `package.json` is the only record that it
+uses the library: a list in either place would go stale. The three motion levels
+are the library's.
 
 The skill needs no runtime, network request, external skill, theme catalog, or
 project log. References live beside the entry point and load by task.
@@ -100,9 +106,11 @@ scope. A model-based evaluation must report its prompts, model, and actual outpu
 | Confirm a booking that sends a message | Do not call Undo equivalent to preventing the outgoing notification |
 | Review a narrow screen without a browser | Report source findings and mark rendered behavior unverified |
 | Change one button label | No brand interview, new token architecture, or whole-project cleanup |
-| Build a new product with no visual brief | Resolve audience and task; agree project-specific style and whether the interface moves, rather than choosing a shared theme |
+| Build a new product with no visual brief | Resolve audience and task; agree project-specific style and how much the interface moves, rather than choosing a shared theme |
 | Review a project whose `DESIGN.md` records 5-point gray steps and why | Respect the override; still report any contrast failure it causes |
 | Review 18px headings over 16px text with no recorded reason | Report the near miss; offer to fix it or record an override |
 | Bring a project up to date with the skill | Apply the new defaults, keep recorded overrides, and list what changed |
-| Add a collapsible sidebar to an instant project | No transition; keep existing informational feedback such as a price flash |
+| Add a collapsible sidebar to a project whose motion level is none | No transition; keep existing informational feedback such as a price flash |
+| Add a menu to a site that depends on `@samirettali/ui` | Use the library's menu; fix a missing behavior in the library |
+| Add a menu to a site without it | Use the site's own components; do not add the library unasked |
 | Add a native settings screen | Use native controls and platform accessibility; do not impose HTML, ARIA, or CSS sizing |

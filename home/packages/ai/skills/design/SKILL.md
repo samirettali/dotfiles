@@ -65,6 +65,24 @@ with only the sections of Components that apply. A focused change needs only its
 verification. If a reference cannot be read, name
 the gap rather than claiming its checks passed.
 
+## The shared React library
+
+[`@samirettali/ui`](https://github.com/samirettali/ui), checked out in
+`~/dev/ui`, has the behavior of Samir's React components and no look. This skill
+says what a component should do and why, the library does it, and the project's
+`DESIGN.md` says how it looks.
+
+- **A new React site of Samir's starts with it.** Its `docs/adoption.md` says how
+  to install it.
+- **A site whose `package.json` has it** takes its components from there, instead
+  of writing its own. A behavior that is missing or wrong is fixed in the library,
+  not in the site.
+- **A site without it** keeps its own components. Moving it to the library is
+  Samir's request to make.
+
+When a rule of this skill changes and the library implements it, open an issue in
+the library.
+
 ## Decide the experience before its appearance
 
 Sketch the shortest complete path through the task, with the states and exits
@@ -85,8 +103,8 @@ edit, use the established pattern without ceremony.
   real copy and representative data. Confirm project-wide choices before
   spreading them across screens. Offer materially different examples only when
   words cannot settle the choice; do not build variants unasked.
-- **Motion is a project decision.** When starting a product, ask whether its
-  interface moves or is instant, and record the answer in `DESIGN.md`. See
+- **Motion is a project decision.** When starting a product, ask how much its
+  interface moves, and record the answer in `DESIGN.md`. See
   [Visual decisions](references/visual.md#motion-supports-continuity).
 - Record an agreed new system in `DESIGN.md`: roles, component behavior,
   values, and overrides with their reasons. Link to the code that owns the tokens.

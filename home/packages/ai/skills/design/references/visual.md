@@ -187,13 +187,18 @@ images, aspect ratios, alternative text, and licensing before delivery.
 
 ## Motion supports continuity
 
-Each project chooses whether its interface moves, and `DESIGN.md` records it:
+Each project chooses how much its interface moves, and `DESIGN.md` records the
+level:
 
-- **With motion**: the rest of this section applies.
-- **Instant**: for tools where speed is the point, such as a trading terminal.
-  Nothing animates its entrance, exit, or position: panels, sidebars, menus, tabs,
-  and pages change at once. Feedback that carries information stays, such as a
-  brief flash on a price that changed, a pressed state, or a loading indicator.
+- **Full**: the rest of this section applies.
+- **Subtle**: hover, press, and color changes are animated. Nothing animates its
+  entrance, exit, or position: panels, sidebars, menus, tabs, and pages change at
+  once.
+- **None**: nothing is animated, for tools where speed is the point, such as a
+  trading terminal. Feedback that carries information stays, such as a brief flash
+  on a price that changed, a pressed state, or a loading indicator.
+
+A system that asks for reduced motion turns full into subtle.
 
 When an existing project records no choice, follow what its interface already does
 and mention the gap. Do not add or strip motion as a side effect.

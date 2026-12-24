@@ -18,7 +18,10 @@ way schema changes — never hand-edit a tracked database, write a migration
 
 ## Frontend and tooling
 
-**Frontend** — TypeScript + React + Vite. Typed API client generated with
+**Frontend** — TypeScript + React + Vite. Components from
+[`@samirettali/ui`](https://github.com/samirettali/ui), which has their behavior
+and leaves the style to the site; its `docs/adoption.md` says how to install it.
+Typed API client generated with
 `openapi-typescript` + `openapi-fetch` from the same spec. `lucide-react`
 for icons (never unicode glyphs as icons), `@fontsource` for fonts.
 Formatting and linting with **Biome** (formatter at 120 columns, linter with
