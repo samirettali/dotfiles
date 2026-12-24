@@ -6,14 +6,20 @@ The shared registry installs it for every configured agent, not as a dotfiles-lo
 
 ## Ownership
 
-The skill owns UX principles, the design process, and verification. Each project
-owns its style and interaction conventions in `DESIGN.md`.
+The skill owns UX principles, the design process, verification, and a set of
+defaults. Each project owns its style and interaction conventions in `DESIGN.md`.
 Samir chose one self-contained entry point on 2026-09-05.
 
-Style includes fonts, palettes, radii, density, page families, and exact motion
-timings. Do not introduce shared aesthetic defaults while adding UX guidance.
-Numeric accessibility requirements are different from aesthetic preferences;
-label their criteria and exceptions rather than calling every number a standard.
+Since 2026-12-24 the skill also carries visual defaults with numbers, such as a
+heading at least 1.5 times its body text. Samir's rule is that every guideline
+applies by default, and a project skips one by recording the override and its
+reason in `DESIGN.md`. Before that, the skill left all such values to the project.
+
+Fonts, palettes, radii, density, page families, and exact motion timings still
+belong to the project. So does the choice between an interface that moves and an
+instant one, such as a market terminal that only flashes a price that changed.
+Numeric accessibility requirements are different from visual defaults: a project
+can override the second, never the first.
 
 The skill needs no runtime, network request, external skill, theme catalog, or
 project log. References live beside the entry point and load by task.
@@ -38,6 +44,17 @@ upstream prompts. These are the inspected snapshots, not runtime dependencies.
 | [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/f3ac195224eac1eb0dfe1a3059c2a6add78ffbe3/.claude/skills/ui-ux-pro-max) | Prioritize usability, identify the actual platform, load focused guidance | Search runtime, style database, generated design systems |
 | [Emil Kowalski's skills](https://github.com/emilkowalski/skill/tree/d23d7f88a2e21c9e4b1418c7abe420f5c1052ba7/skills/emil-design-eng) | Animate by frequency and purpose, easing by direction, press feedback, near-visible entrances, origin-aware popovers, reduced motion keeps feedback | Course advertisement, mandatory review table, fixed curves and durations, Swift, Expo, Sonner and library picks |
 | [UX Patterns' border-radius reel](https://www.instagram.com/reel/Dcx__07t8e5/) | Project-scale radii, concentric nested corners, outer rings, flush edges, clipped images | The reel's example values and universal rounding prescription |
+| [Charles Liu's design hacks reel](https://www.instagram.com/reels/DfxOhZmyLXz/) | OKLCH palettes and gradients, alpha borders, edge fades, lighter dark surfaces, `dvh` | Blurred icon swaps, `mix-blend-mode: multiply` on product photos, which darkens them on dark themes |
+| [UX Patterns' tabs reel](https://www.instagram.com/reels/Df7I0PAFchJ/) | Sliding indicator, one scrolling row, keyboard map, distinct focus ring, mobile alternatives, steady height | The fade with an 80 ms pause, which delays a ready panel, and the fixed limit of five tabs |
+| [UX Patterns' contrast reel](https://www.instagram.com/reels/Dgm6VMol632/) | Same or clearly different, with its numbers | The 15-point gap on elevation steps and state tints, which the elevation rule needs closer |
+| [Shiv's five rules reel](https://www.instagram.com/reels/DgnCFaVy5Zi/) | Multiples of 4, three-layer shadows, dark elevation, 60/30/10 as a rough check | Example values |
+| [Shiv's 13 microinteractions reel](https://www.instagram.com/reels/DgsEoveSQFd/) | Sliding tabs, counting numbers, growing cards, icon morphing, slide direction, animated sorting, live drag, undo in place | Magnetic buttons, mouse spotlight, labels shown only on hover or focus, counting on live figures |
+| [David Feldman's transitions reel](https://www.instagram.com/reels/Dg_YniKNg2k/) | Hold to confirm and button to progress case by case, skeleton handoff | Toggle squash, magnetic button, leading-edge tab glide, search expand, velocity tilt, liquid heart |
+| [Ctrl V Code's modal reel](https://www.instagram.com/reels/DgtsoFSh_rj/) | Scroll lock, scrollbar compensation, overscroll containment, iOS fallback | Nothing |
+
+Two more reels added no rule: [perceived speed](https://www.instagram.com/reels/Dg-TRrYzdD_/)
+was already covered, with stricter conditions on optimistic updates, and
+[20 design words](https://www.instagram.com/reels/DgvHJZ9Budk/) is a glossary.
 
 Accessibility thresholds follow [WCAG 2.2](https://www.w3.org/TR/WCAG22/) rather
 than informal upstream summaries. In particular, 44px is not the universal AA
@@ -79,5 +96,9 @@ scope. A model-based evaluation must report its prompts, model, and actual outpu
 | Confirm a booking that sends a message | Do not call Undo equivalent to preventing the outgoing notification |
 | Review a narrow screen without a browser | Report source findings and mark rendered behavior unverified |
 | Change one button label | No brand interview, new token architecture, or whole-project cleanup |
-| Build a new product with no visual brief | Resolve audience and task; agree project-specific style rather than choosing a shared theme |
+| Build a new product with no visual brief | Resolve audience and task; agree project-specific style and whether the interface moves, rather than choosing a shared theme |
+| Review a project whose `DESIGN.md` records 5-point gray steps and why | Respect the override; still report any contrast failure it causes |
+| Review 18px headings over 16px text with no recorded reason | Report the near miss; offer to fix it or record an override |
+| Bring a project up to date with the skill | Apply the new defaults, keep recorded overrides, and list what changed |
+| Add a collapsible sidebar to an instant project | No transition; keep existing informational feedback such as a price flash |
 | Add a native settings screen | Use native controls and platform accessibility; do not impose HTML, ARIA, or CSS sizing |

@@ -29,6 +29,8 @@ For the scoped flow, inspect applicable scenarios:
 - Long content and realistic data, not just a short demonstration label.
 - The supported narrow and wide layouts; for web reflow, include 320 CSS pixels.
 - Text resizing, supported themes, reduced motion, and relevant input devices.
+- Near misses in size, gray, and spacing, and other departures from the defaults
+  that `DESIGN.md` does not record as overrides.
 - Reload, Back, deep links, scrolling, and unsaved work where those affect the task.
 
 For native apps, use supported window sizes, text scaling, platform accessibility
@@ -81,7 +83,11 @@ Report one finding per cause, with confirmed affected locations together. A
 shared token failure belongs at the token, not in twenty duplicate comments.
 Keep pre-existing findings separate from the verdict on a change.
 
-For a locked design decision, show the failing behavior or measurement and propose
+An override recorded in `DESIGN.md` with its reason is not a finding. A departure
+from a default with no recorded reason is a non-blocking issue or a suggestion,
+unless it causes a failure of its own. Offer both exits: fix it, or record it.
+
+For a locked design decision that fails, show the failing behavior or measurement and propose
 an amendment. Do not call it acceptable merely because the document records it.
 Ask before applying a system change or expanding a local fix into a migration.
 

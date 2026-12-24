@@ -134,6 +134,8 @@ Match friction to the consequence and the chance of a slip:
 
 - Reversible local edits can apply immediately, with undo where useful.
 - Irreversible changes need an explicit consequence and deliberate confirmation.
+  Holding a button can be that confirmation in some cases; see
+  [Components](components.md#buttons-that-hold-or-report-progress).
 - External effects need special care: undoing a booking does not unsend the
   customer's notification. Confirm before that effect, not after it.
 
