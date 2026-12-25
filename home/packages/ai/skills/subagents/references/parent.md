@@ -1,7 +1,7 @@
 # Parent lifecycle
 
-Follow the [shared protocol](../SKILL.md). Read the installed **herdr** skill,
-follow `herdr --skill`, and discover the installed CLI before controlling panes.
+Follow the [shared protocol](../SKILL.md). Read the installed **rex** skill and
+the guide it prints before controlling panes.
 
 ## Resolve policy and scope before spawning
 
@@ -23,11 +23,13 @@ for external facts without gaining permission to recruit more workers. If anothe
 child is needed outside your scope, ask your immediate parent for approval. Avoid
 delegating the same task back to the same role without a distinct, smaller assignment.
 
-A child may run on a saved SSH machine when the task lives there. Then every
-command towards it carries `herdr --machine <label>`, from the split to the
-release, and the handoff names the machine next to the pane ID. Discover IDs on
-that machine: local IDs, `--current` and the inherited `HERDR_*` values do not
-resolve there. A remote child's worktree path must be absolute or start with `~`.
+A child may run on a saved Rex host when the task lives there. Then every command
+towards it carries `rex -S <host label>` and `-s <session ID>`, from the split to the
+release, and the handoff names the machine next to the IDs. Discover IDs on that
+machine: local IDs and the inherited `REX_*` values do not resolve there. A program on
+a host starts in the home directory: put the `cd` in the command, as in
+`-- sh -c 'cd -- "$HOME/dev/app" && exec claude'`. Check that the host can reach your
+machine with `rex -S`, or the child cannot message you: then read its results yourself.
 
 Read the project's instructions before assigning work. Children normally share the
 task worktree.
@@ -37,18 +39,25 @@ Worktree creation and integration follow the project's workflow.
 
 ## Start a child
 
-1. Discover your own pane and the live agents. Choose a unique Herdr child name
-   satisfying the installed CLI's naming rules. Record your own identity and root
-   identity using real IDs, never guessed ones. Keep names stable until release.
-2. Inspect the parent's geometry. Create a sibling split right for a wide pane or
-   down for a narrow/tall pane, using the assigned working directory and
-   `--no-focus`. Do not rebalance existing panes or create tabs by default.
-3. Start the requested interactive harness in the returned pane, using a unique
-   agent name and explicit model. For the default roles, native arguments are
-   `--model claude-opus-5-5` for Claude Code, or `--model openrouter/google/gemini-3.8-flash:high`
-   for pi, after Herdr's `--`.
-   Preserve normal permissions. Wait for startup readiness before prompting.
-4. Send a focused handoff through `herdr agent prompt`, not a conversation dump.
+1. Discover your own address (`rex whoami --json`) and the live agents. Choose a
+   unique child name, which becomes the label of its pane. Record your own identity and
+   root identity using real IDs, never guessed ones. Keep names stable until release.
+2. Read the size of your pane (`rex block call -b "$REX_BLOCK" size`). Split to the
+   right of a wide pane, or below a narrow or tall one. Do not rebalance existing panes
+   or create tabs by default.
+3. Start the requested interactive harness as the program of the new pane, with the
+   child's name, the assigned working directory and an explicit model:
+
+   ```bash
+   rex split -b "$REX_BLOCK" --split=right --focus=false --label <child name> \
+     -c <worktree> --json -- claude --model claude-opus-5-5
+   ```
+
+   For pi the default model is `--model openrouter/google/gemini-3.8-flash:high`. Save
+   `.block_ids[0]`, the child's address. Preserve normal permissions. Wait until
+   `agents.lua` lists the child, and capture its pane to check that no startup dialog is
+   open, before prompting.
+4. Send a focused handoff through agent-messaging's `send.lua`, not a conversation dump.
    Every message must identify its sender and return address per agent-messaging.
 5. Confirm the agent received the assignment and started work. A successful text
    delivery alone does not establish progress. If startup is blocked, inspect and
@@ -57,9 +66,9 @@ Worktree creation and integration follow the project's workflow.
 Include all of the following in the initial handoff, using concrete values:
 
 ```text
-From: <parent name if assigned>, pane <parent pane ID> on <machine label>
-To: <child name>, pane <child pane ID> on <machine label>
-Root orchestrator: <root name if assigned>, pane <root pane ID> on <machine label>
+From: <parent name if assigned>, <parent block and session IDs> on <machine label>
+To: <child name>, <child block and session IDs> on <machine label>
+Root orchestrator: <root name if assigned>, <root block and session IDs> on <machine label>
 Task ID: <unique short task label>
 Role: <role or ad-hoc responsibility>
 Working directory: <absolute task worktree path>
@@ -84,7 +93,7 @@ or the protocol text before work starts. Do not assume skills are installed mere
 because a harness is installed. For an isolated worktree, include the integration
 plan and base revision in the handoff.
 
-Keep a compact child roster in your conversation: task, name, pane ID, cwd, write
+Keep a compact child roster in your conversation: task, name, block and session IDs, cwd, write
 ownership, delegation permission, and state (working, waiting for answer, reported,
 released). Preserve it, your parent/root addresses, and effective policy in any
 compaction or continuation handoff. This is conversational bookkeeping, not a
@@ -100,8 +109,8 @@ answers back to the waiting child; do not re-ask decisions already delegated.
 ## Monitor without a watchdog
 
 Work on independent tasks while children run. Check children when their result is
-needed, before waiting, and before concluding. Use `herdr agent get <child>` and,
-when useful, `herdr agent read <child> --source recent-unwrapped --lines 120`.
+needed, before waiting, and before concluding. Use agent-messaging's `agents.lua` and,
+when useful, `rex capture -b <child block> --trim --unwrap | tail -120`.
 
 - `working` is not proof of progress; `idle`/`done` is not proof the task succeeded.
 - Completion requires an explicit result message. If idle without one, ask for a
@@ -125,7 +134,7 @@ resume of closed sessions.
 After reporting, the child remains open. Request changes or release it once its
 contribution is accepted. Release from the leaves upward: a parent must settle
 and release its own children, confirm no outstanding questions/work, and report
-readiness for closure. Then its parent closes that child's pane with Herdr.
+readiness for closure. Then its parent closes that child's pane with `rex block close <child block>`.
 
 Only close task-owned child panes after release; never close unrelated user panes.
 Closing a pane does not authorize deleting its worktree or discarding changes.

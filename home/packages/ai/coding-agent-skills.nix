@@ -110,7 +110,6 @@ in {
   generate-image = ./skills/generate-image;
   generate-music = ./skills/generate-music;
   generate-speech = ./skills/generate-speech;
-  herdr = ./skills/herdr;
   hunk = ./skills/hunk;
   ideas = ./skills/ideas;
   linkding = "${manualSkill "linkding" linkdingSkill}";
@@ -120,6 +119,7 @@ in {
   macos-app-release = ./skills/macos-app-release;
   monid = "${manualSkill "monid" monidSkill}";
   project-workflow = ./skills/project-workflow;
+  rex = ./skills/rex;
   review-comments = ./skills/review-comments;
   review-loop = ./skills/review-loop;
   show-me = "${manualSkill "show-me" "${inputs.humanlayer-skills}/plugins/show-me/skills/show-me"}";

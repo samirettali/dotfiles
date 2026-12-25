@@ -1,15 +1,15 @@
 ---
 name: subagents
 disable-model-invocation: true
-description: "Delegate work to interactive child agents across harnesses in Herdr, with parent-directed questions, nested delegation, inherited model choices, and result handoff. Use when asked to spawn workers, scouts, reviewers or researchers, coordinate subagents, or run a hierarchy of agents. For a message to an existing independent agent, use agent-messaging instead."
+description: "Delegate work to interactive child agents across harnesses in Rex, with parent-directed questions, nested delegation, inherited model choices, and result handoff. Use when asked to spawn workers, scouts, reviewers or researchers, coordinate subagents, or run a hierarchy of agents. For a message to an existing independent agent, use agent-messaging instead."
 ---
 
 # Subagents
 
 A cooperation protocol, not a supervisor or sandbox. Use interactive harness
-sessions in Herdr, not native subagent tools, conversation forks, or headless
+sessions in Rex panes, not native subagent tools, conversation forks, or headless
 processes. There is no persistent hierarchy registry or automatic watchdog.
-If `HERDR_ENV` is not `1`, stop: this protocol requires running inside Herdr.
+If `REX_BLOCK` is not set, stop: this protocol requires running inside Rex.
 
 ## Load by responsibility
 
@@ -56,7 +56,7 @@ Every message identifies its sender and return address per agent-messaging.
 Use task-local question IDs to distinguish concurrent questions and relays:
 
 ```text
-From <sender name>, pane <sender ID>, to <parent>; task <task ID>
+From <sender name>, <sender block and session IDs> on <machine>, to <parent>; task <task ID>
 QUESTION <task ID>/q1: <one decision or missing fact>
 Context: <what was checked, relevant evidence>
 Options/recommendation: <if useful>

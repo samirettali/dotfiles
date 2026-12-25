@@ -34,7 +34,7 @@ needing to know the activity name. `--pid` is what makes logcat readable: the un
 buffer is mostly other apps.
 
 Keep that log running in another pane while driving the UI, so what appears on screen and
-what the app does can be lined up. The **herdr** skill covers running it beside you.
+what the app does can be lined up. The **rex** skill covers running it beside you.
 
 Record the app version, package, pid, device model and OS before reproducing. Half of the
 confusing sessions are a build that is not the one everyone assumes.
