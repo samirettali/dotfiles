@@ -20,12 +20,26 @@ Claude Code, Codex, pi and agy report their state to Rex by themselves, with an 
 | Agent | Hook | Where |
 | --- | --- | --- |
 | Claude Code | SessionStart | `claude-code.nix` |
-| Codex | SessionStart | `codex.nix`, `hooks.json` and the trust entry in `config.toml` |
+| Codex | SessionStart | `codex.nix`, `hooks.json` and the trust entries in `config.toml` |
 | pi | none: Rex has no hook for it | |
 
 The hook tells the agent which terminal it runs in. For Claude Code it also lets Rex resume the session after a server restart; pi reports its own resume command.
 
-`codex.nix` computes the hash with which Codex trusts the hook, from the hook itself. If Codex changes how it computes it, it asks to trust the hook at the first start after a switch.
+`codex.nix` computes the hash with which Codex trusts each hook, from the hook itself. If Codex changes how it computes it, it asks to trust the hook at the first start after a switch.
+
+### Codex after a server restart
+
+Codex can report its resume command to Rex, but it refuses to when the session can write to the whole disk (`allows_installation` in its `terminal_resume.rs`), and it hides the token from its hooks. A sandbox would lift that, and it would also stop `ps`, `sudo` and headless Chromium, which agents need to test what they build. On vega the sandbox does not start at all.
+
+So `codex.nix` keeps full access and records the session itself, in `~/.local/state/rex/codex/<block>`:
+
+- The `codex` wrapper writes the session named on the command line, or removes the file for a new chat.
+- A second SessionStart hook writes the session's ID. Codex runs it at the first message, and again after `/new`, `/clear` or `/resume`.
+- The `resume.trust.codex-*` rules in Rex's `init.lua` detect a `codex-raw` in the foreground and start `codex-rex-resume` in its pane, which opens the recorded session.
+
+A session chosen with `/resume` or from the picker is recorded only at its first message there. A Codex started with a flag that the rules do not list does not come back.
+
+`rex config check` warns that the rules' `run` is fixed. That is intended: the file, not the command line, says which session to open.
 
 The `rex` skill in `home/packages/ai/skills/` replaces Rex's own, because that one runs a `rex` that is not on `PATH` on macOS. It prints the installed CLI's guide, so a new version needs no change here.
 `agent-messaging` and `subagents` use Rex as their transport.

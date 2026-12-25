@@ -18,7 +18,92 @@
     timeout = 5;
     statusMessage = "Loading Rex terminal context";
   };
+
+  # Codex reports its resume command to the terminal only from inside a
+  # sandbox (docs/rex.md), so it notes the open session here instead, in a file
+  # named after the pane, and Rex's rule below runs rexResume in that pane.
+  sessionHook = {
+    type = "command";
+    command = lib.getExe (pkgs.writeShellScriptBin "codex-rex-session" ''
+      [ -n "''${CODEX_REX_SESSION-}" ] || exit 0
+      id=$(${lib.getExe pkgs.jq} -r '.session_id // empty')
+      [ -z "$id" ] || echo "resume $id" >"$CODEX_REX_SESSION"
+    '');
+    timeout = 5;
+  };
+  rexResume = pkgs.writeShellScriptBin "codex-rex-resume" ''
+    args=()
+    file="${config.xdg.stateHome}/rex/codex/''${REX_BLOCK#block:}"
+    [ ! -f "$file" ] || read -ra args <"$file"
+    exec codex "''${args[@]}"
+  '';
+  # Runs in the wrapper, with Codex's arguments, and notes the session they
+  # name until the hook runs, at the first message. A Codex that another Codex
+  # starts inherits its REX_BLOCK and must not take over the pane's file.
+  trackSession = pkgs.writeText "codex-track-session" ''
+    if [ -z "''${CODEX_REX_SESSION+set}" ] && [ -n "''${REX_BLOCK-}" ] && [ -t 0 ] && [ -t 1 ]; then
+      export CODEX_REX_SESSION="${config.xdg.stateHome}/rex/codex/''${REX_BLOCK#block:}"
+      mkdir -p "''${CODEX_REX_SESSION%/*}"
+      rm -f "$CODEX_REX_SESSION"
+      codex_action=
+      for codex_arg in "$@"; do
+        case $codex_action:$codex_arg in
+          :resume | :fork)
+            codex_action=$codex_arg
+            echo "$codex_action" >"$CODEX_REX_SESSION"
+            ;;
+          resume:????????-????-????-????-???????????? | fork:????????-????-????-????-????????????)
+            echo "$codex_action $codex_arg" >"$CODEX_REX_SESSION"
+            break
+            ;;
+        esac
+      done
+      unset codex_action codex_arg
+    else
+      export CODEX_REX_SESSION=
+    fi
+  '';
+
+  hooks = [rexHook sessionHook];
+  # Codex's own hash: SHA-256 of the hook as JSON with sorted keys.
+  hookHash = hook:
+    builtins.hashString "sha256" (builtins.toJSON {
+      event_name = "session_start";
+      hooks = [(hook // {async = false;})];
+    });
 in {
+  home.packages = [rexResume];
+
+  # The process is codex-raw. A flag that is not listed changes what the
+  # session may do, or where, and stops the resume.
+  xdg.configFile."rex/init.lua".text = ''
+    local function codex(name, command)
+      rex.set("resume.trust." .. name, {
+        command = command,
+        run = { "codex-rex-resume" },
+        flags = {
+          ["--model"] = { "drop", values = 1 },
+          ["-m"] = { "drop", values = 1 },
+          ["--dangerously-bypass-approvals-and-sandbox"] = "drop",
+          ["--yolo"] = "drop",
+          ["--no-alt-screen"] = "drop",
+          ["--search"] = "drop",
+          ["--last"] = "drop",
+          ["--all"] = "drop",
+        },
+        except = {
+          "exec", "e", "review", "login", "logout", "mcp", "plugin", "app-server", "remote-control", "app",
+          "completion", "update", "doctor", "sandbox", "debug", "queue", "archive", "delete", "unarchive",
+          "migrate-rollouts", "migrate-nfs-db", "exec-server", "features", "help", "agents",
+        },
+        detect = true,
+      })
+    end
+    codex("codex-new", { "codex-raw" })
+    codex("codex-prompt", { "codex-raw", rex.match.any })
+    codex("codex-resume", { "codex-raw", { "resume", "fork" }, rex.match.any })
+  '';
+
   # The same rule Claude Code enforces with permissions.deny.
   home.file.".codex/rules/kill.rules".text = ''
     prefix_rule(pattern=["pkill"], decision="forbidden", justification="Find the PID and kill that one process.")
@@ -30,13 +115,19 @@ in {
   home.file.".codex/hooks.json" = {
     force = true;
     text = builtins.toJSON {
-      hooks.SessionStart = [{hooks = [rexHook];}];
+      hooks.SessionStart = [{inherit hooks;}];
     };
   };
 
   programs.codex = {
     enable = lib.mkDefault true;
-    package = nurPkgs.codex;
+    package = nurPkgs.codex.overrideAttrs (old: {
+      postInstall =
+        (old.postInstall or "")
+        + ''
+          wrapProgram $out/bin/codex --run 'source ${trackSession}'
+        '';
+    });
     enableMcpIntegration = true;
     skills = import ./coding-agent-skills.nix {inherit inputs pkgs;};
     settings = {
@@ -59,14 +150,14 @@ in {
         # that updates itself outside nix.
         daemon_auto_start = false;
       };
-      hooks.state."${codexHome}/hooks.json:session_start:0:0" = {
-        # Codex's own hash: SHA-256 of the hook as JSON with sorted keys.
-        trusted_hash = "sha256:${builtins.hashString "sha256" (builtins.toJSON {
-          event_name = "session_start";
-          hooks = [(rexHook // {async = false;})];
-        })}";
-        enabled = true;
-      };
+      hooks.state = lib.listToAttrs (lib.imap0 (i: hook: {
+          name = "${codexHome}/hooks.json:session_start:0:${toString i}";
+          value = {
+            trusted_hash = "sha256:${hookHash hook}";
+            enabled = true;
+          };
+        })
+        hooks);
     };
   };
 
