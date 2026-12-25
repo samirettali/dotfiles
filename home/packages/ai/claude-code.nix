@@ -161,7 +161,7 @@ in {
         DISABLE_AUTOUPDATER = "1";
         ENABLE_TOOL_SEARCH = "true";
         CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "75";
-        CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
+        CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "0";
       };
     };
   };
