@@ -266,11 +266,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798021911,
-        "narHash": "sha256-BFqUrTHOzK1FVGgVCwceCs2UE+rK9gfU/auoWS5Njh0=",
+        "lastModified": 1798233973,
+        "narHash": "sha256-O+V9eYiIvOnSdGYWwu/iVI3vJRAtV6Sbk9CYtAbwGIA=",
         "owner": "samirettali",
         "repo": "nur",
-        "rev": "e081e45ef11a145be8dc00f593436de933032c8b",
+        "rev": "aa8d2bfa8b3f3489c1cfedfcca2e715d5c991420",
         "type": "github"
       },
       "original": {
