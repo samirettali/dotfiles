@@ -11,6 +11,7 @@
     rex.bind("ctrl+b>b", "client.sidebar.toggle")
     rex.bind("ctrl+b>n", "client.tab.next")
     rex.bind("ctrl+b>p", "client.tab.previous")
+    rex.bind("ctrl+b>shift+4", "session.rename")
     rex.unbind("shift+cmd+enter")
 
     -- Like Herdr's passthrough_commands: Neovim gets ctrl+hjkl and moves between
