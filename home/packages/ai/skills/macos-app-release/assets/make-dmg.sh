@@ -48,6 +48,13 @@ mount_point=$(hdiutil attach "$RW_DMG" -readwrite -noverify |
 	awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)
 volume_name=$(basename "$mount_point")
 
+# Finder registers a fresh mount a moment after hdiutil returns; asking for
+# the disk before then fails with "Can't get disk" (-1728).
+for _ in $(seq 1 50); do
+	osascript -e "tell application \"Finder\" to exists disk \"$volume_name\"" | grep -q true && break
+	sleep 0.2
+done
+
 # First run prompts for Automation consent for whatever launched this script.
 osascript <<EOF
 tell application "Finder"
