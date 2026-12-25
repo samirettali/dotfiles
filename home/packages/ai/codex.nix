@@ -10,37 +10,27 @@
   codexHome = "${config.home.homeDirectory}/.codex";
   managedConfig = "${codexHome}/config.toml.nix";
   writableConfig = "${codexHome}/config.toml";
-  # Matched by pname: herdr ships patched, so it is not the nurPkgs derivation.
-  herdrEnabled = lib.any (p: (p.pname or "") == "herdr") config.home.packages;
-  hook = command: {
+  # What `rex skill setup` writes, which cannot edit a store file: Rex tells
+  # Codex which terminal it runs in. Rex puts no CLI on PATH on macOS.
+  rexHook = {
     type = "command";
-    inherit command;
-    timeout = 10;
+    command = "/bin/sh -c '[ -z \"$REX_BIN_DIR\" ] || \"$REX_BIN_DIR/rex\" __internal session-start --agent codex --feature-session-naming=false 2>/dev/null || true'";
+    timeout = 5;
+    statusMessage = "Loading Rex terminal context";
   };
 in {
-  home.file.".codex/herdr-agent-state.sh" = lib.mkIf herdrEnabled {
-    source = "${inputs.herdr-fork}/src/integration/assets/codex/herdr-agent-state.sh";
-    executable = true;
-    force = true;
-  };
-
   # The same rule Claude Code enforces with permissions.deny.
   home.file.".codex/rules/kill.rules".text = ''
     prefix_rule(pattern=["pkill"], decision="forbidden", justification="Find the PID and kill that one process.")
     prefix_rule(pattern=["killall"], decision="forbidden", justification="Find the PID and kill that one process.")
   '';
 
-  # Nix owns the hook registration as well as the pinned Herdr asset.
-  # `force` replaces files previously written by the integration installer.
   # Codex asks to trust a new hook on first run and records the answer in
-  # config.toml: pin that hash under `hooks.state` below afterwards, or the
-  # question comes back at every switch.
+  # config.toml, which every switch replaces: `hooks.state` below records it.
   home.file.".codex/hooks.json" = {
     force = true;
     text = builtins.toJSON {
-      hooks = lib.optionalAttrs herdrEnabled {
-        SessionStart = [{hooks = [(hook "bash '${codexHome}/herdr-agent-state.sh' session")];}];
-      };
+      hooks.SessionStart = [{hooks = [rexHook];}];
     };
   };
 
@@ -70,11 +60,11 @@ in {
         daemon_auto_start = false;
       };
       hooks.state."${codexHome}/hooks.json:session_start:0:0" = {
-        # The hash covers the command, which names the home directory.
-        trusted_hash =
-          if pkgs.stdenv.hostPlatform.isDarwin
-          then "sha256:4167dc7691a7b44db36e4b20a0cf5ffae824133f8bfcd02cfa15b2caae716a76"
-          else "sha256:d2c6eed58fa503f3119c20fe12d3d95a8354a96602fb1a30c5efb076fd212929";
+        # Codex's own hash: SHA-256 of the hook as JSON with sorted keys.
+        trusted_hash = "sha256:${builtins.hashString "sha256" (builtins.toJSON {
+          event_name = "session_start";
+          hooks = [(rexHook // {async = false;})];
+        })}";
         enabled = true;
       };
     };
