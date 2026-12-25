@@ -5,7 +5,7 @@
 #
 # The source is the built file tree, not $HOME: a render then needs no
 # activation, runs on any Mac and in CI, and cannot pick up a file edited by
-# hand that nix does not own — which is how the herdr config drifted.
+# hand that nix does not own.
 
 set -euo pipefail
 
@@ -27,10 +27,8 @@ done
 # Use `built:target` when a target needs a different name.
 files=(
     .config/ghostty/config
-    .config/herdr/config.toml
     .config/git/allowed_signers
     .config/worktrunk/config.toml
-    .claude/hooks/herdr-agent-state.sh
     .claude/hooks/worktree.sh
     .local/bin/worktree-setup:.local/bin/executable_worktree-setup
     "Library/Application Support/lazygit/config.yml"
@@ -132,7 +130,7 @@ done
 # Rex, so the hook that calls it goes too.
 template=$source_dir/.chezmoitemplates/claude-settings.json
 jq 'del(.statusLine) | .permissions.deny -= ["WebSearch", "WebFetch"]
-    | .hooks.SessionStart |= map(select(any(.hooks[]; .command | contains("REX_BIN_DIR")) | not))' \
+    | del(.hooks.SessionStart)' \
     "$template" > "$template.tmp" && mv "$template.tmp" "$template"
 
 # The launcher binds the rbw vault and the sketchybar hook, which the work Mac

@@ -89,23 +89,6 @@
         "type": "github"
       }
     },
-    "herdr-fork": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1789603348,
-        "narHash": "sha256-0CGJxH2hTuplh9jO6vEVuH8flvOp9rPmemdN/KuKqWI=",
-        "owner": "samirettali",
-        "repo": "herdr",
-        "rev": "0cfcc139a079141ad3cc3c56d2146087d2890546",
-        "type": "github"
-      },
-      "original": {
-        "owner": "samirettali",
-        "ref": "patched",
-        "repo": "herdr",
-        "type": "github"
-      }
-    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -246,7 +229,6 @@
         "darwin": "darwin",
         "finctl": "finctl",
         "fluxctl": "fluxctl",
-        "herdr-fork": "herdr-fork",
         "home-manager": "home-manager",
         "humanlayer-skills": "humanlayer-skills",
         "linkctl": "linkctl",

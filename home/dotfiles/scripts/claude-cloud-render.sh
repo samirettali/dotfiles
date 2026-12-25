@@ -22,7 +22,7 @@ files=(
     .claude/settings.json
 )
 
-# Skills that need neither rbw, nix nor Herdr, which a cloud session has not got.
+# Skills that need neither rbw, nix nor Rex, which a cloud session has not got.
 directories=(
     .claude/skills/commit
     .claude/skills/review-comments

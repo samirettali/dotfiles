@@ -5,10 +5,7 @@
   pkgs,
   ...
 }: let
-  herdrHook = "${config.home.homeDirectory}/.claude/hooks/herdr-agent-state.sh";
   worktreeHook = "${config.home.homeDirectory}/.claude/hooks/worktree.sh";
-  # Matched by pname: herdr ships patched, so it is not the nurPkgs derivation.
-  herdrEnabled = lib.any (p: (p.pname or "") == "herdr") config.home.packages;
   # The status line prints nothing: its job is to hand Claude Code's own rate
   # limits to the Sketchybar usage widget, which must not call the usage
   # endpoint itself. See docs/sketchybar.md.
@@ -18,15 +15,8 @@
     exec ${pkgs.python3}/bin/python3 ${./claude-usage-statusline.py}
   '';
 in {
-  # Herdr identifies agents by the pane's foreground process, which breaks as
-  # soon as Claude spawns MCP servers. The hook reports the agent explicitly.
-  home.file.".claude/hooks/herdr-agent-state.sh" = lib.mkIf herdrEnabled {
-    source = "${inputs.herdr-fork}/src/integration/assets/claude/herdr-agent-state.sh";
-    executable = true;
-  };
-
-  # Claude Code's worktrees go to ~/dev/.worktrees/<repo>/<name>, where herdr and
-  # the other agents put theirs, instead of .claude/worktrees in the checkout.
+  # Claude Code's worktrees go to ~/dev/.worktrees/<repo>/<name>, where the
+  # other agents put theirs, instead of .claude/worktrees in the checkout.
   home.file.".claude/hooks/worktree.sh" = {
     source = ./claude-worktree.sh;
     executable = true;
@@ -125,31 +115,20 @@ in {
             ];
           }
         ];
-        SessionStart =
-          lib.optional herdrEnabled {
-            matcher = "*";
+        SessionStart = [
+          # What `rex skill setup` writes, which cannot edit a store file. Rex
+          # needs it to resume Claude Code after a server restart, and does not
+          # put its CLI on PATH.
+          {
             hooks = [
               {
                 type = "command";
-                command = "bash '${herdrHook}' session";
-                timeout = 10;
+                command = ''[ -z "$REX_BIN_DIR" ] || "$REX_BIN_DIR/rex" __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'';
+                timeout = 5;
               }
             ];
           }
-          ++ [
-            # What `rex skill setup` writes, which cannot edit a store file. Rex
-            # needs it to resume Claude Code after a server restart, and does not
-            # put its CLI on PATH.
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = ''[ -z "$REX_BIN_DIR" ] || "$REX_BIN_DIR/rex" __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'';
-                  timeout = 5;
-                }
-              ];
-            }
-          ];
+        ];
       };
       env = {
         CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL = "1";

@@ -24,11 +24,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    herdr-fork = {
-      url = "github:samirettali/herdr?ref=patched";
-      flake = false;
-    };
-
     humanlayer-skills = {
       url = "github:humanlayer/skills";
       flake = false;

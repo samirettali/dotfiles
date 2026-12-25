@@ -124,7 +124,7 @@ Read the matching document before changing that subsystem:
 - `docs/ai/claude-cloud.md` — Claude Code's cloud sessions: the render, the environment's setup script, and what the container lacks.
 - `docs/checks.md` — individual verification targets, CI and Home Manager-only Linux activation.
 - `docs/chromium-sandbox.md` — andromeda sandbox findings and the unapproved host-policy path.
-- `docs/herdr.md` — patched fork, declarative agent integrations, builds, testing, and Neovim navigation.
+- `docs/rex.md` — the terminal: installation, servers, agent hooks, resume, and Neovim navigation.
 - `docs/sketchybar.md` — pending agents, Claude usage, mail and Ethereum gas.
 - `docs/macos-tcc.md` — permissions, application signatures, and stable launch paths.
 - `docs/helium.md` — the Chromium side: re-signing, Widevine, pinned extensions.
@@ -138,7 +138,7 @@ Read the matching document before changing that subsystem:
 - Repository skills live in `.agents/skills/<name>/`.
 - Claude Code reaches repository skills through `.claude/skills/<name>` symlinks.
 - Follow `.agents/skills/add-skill` when adding a skill.
-- Cross-harness delegation uses the instruction-only Herdr protocol in `home/packages/ai/skills/subagents/SKILL.md`; role/model policy is forwarded through the hierarchy, with no persistent registry or watchdog.
+- Cross-harness delegation uses the instruction-only Rex protocol in `home/packages/ai/skills/subagents/SKILL.md`; role/model policy is forwarded through the hierarchy, with no persistent registry or watchdog.
 
 ## Agent instructions
 

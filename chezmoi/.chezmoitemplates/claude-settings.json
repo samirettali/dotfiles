@@ -23,18 +23,6 @@
     "ENABLE_TOOL_SEARCH": "true"
   },
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "command": "bash '/Users/samir/.claude/hooks/herdr-agent-state.sh' session",
-            "timeout": 10,
-            "type": "command"
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
     "WorktreeCreate": [
       {
         "hooks": [

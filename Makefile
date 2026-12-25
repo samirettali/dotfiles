@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := build
-.PHONY: build update clean fmt check check-ci check-fmt check-lint check-tests check-pi check-herdr check-eval check-eval-mbp check-eval-server-aarch64 check-eval-server-x86_64 check-eval-hosts check-chezmoi check-claude-cloud models chezmoi claude-cloud
+.PHONY: build update clean fmt check check-ci check-fmt check-lint check-tests check-pi check-eval check-eval-mbp check-eval-server-aarch64 check-eval-server-x86_64 check-eval-hosts check-chezmoi check-claude-cloud models chezmoi claude-cloud
 .NOTPARALLEL: check check-ci
 
 OS := $(shell uname -s)
@@ -51,7 +51,7 @@ chezmoi:
 claude-cloud:
 	@$(CLAUDE_CLOUD_CMD) "$(CURDIR)/claude-cloud/home" "$(CURDIR)"
 
-check: check-ci check-pi check-herdr check-eval check-chezmoi check-claude-cloud
+check: check-ci check-pi check-eval check-chezmoi check-claude-cloud
 
 check-ci: check-fmt check-lint check-tests
 
@@ -69,11 +69,6 @@ check-tests:
 check-pi:
 	@nix develop --no-write-lock-file --command bash -eu -c \
 		'tsc --project home/packages/ai/pi-coding-agent/tsconfig.json; node --test tests/x-search.test.mjs'
-
-check-herdr:
-	@set -eu; HERDR_SOURCE=$$(nix eval --impure --raw --expr '(builtins.getFlake (toString ./.)).inputs.herdr-fork.outPath'); export HERDR_SOURCE; \
-	node --test tests/herdr-integrations.test.mjs; \
-	env -u HERDR_ENV -u HERDR_SOCKET_PATH -u HERDR_PANE_ID bun test "$$HERDR_SOURCE/src/integration/assets/herdr-agent-state.test.ts"
 
 check-eval: check-eval-mbp check-eval-server-aarch64 check-eval-server-x86_64 check-eval-hosts
 

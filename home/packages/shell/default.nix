@@ -15,7 +15,6 @@
     ./gh.nix
     ./git-sync.nix
     ./git.nix
-    ./herdr.nix
     ./hunk.nix
     ./hwatch.nix
     ./jq.nix

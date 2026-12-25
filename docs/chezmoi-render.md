@@ -12,8 +12,7 @@ nix build .#darwinConfigurations.mbp.config.home-manager.users.samir.home-files
 ```
 
 A render therefore needs no activation, runs on any Mac and in CI, and cannot
-pick up a file edited by hand that nix does not own — which is how the herdr
-configuration drifted.
+pick up a file edited by hand that nix does not own.
 
 ## Adding a file to the render
 

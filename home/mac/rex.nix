@@ -14,8 +14,7 @@
     rex.bind("ctrl+b>shift+4", "session.rename")
     rex.unbind("shift+cmd+enter")
 
-    -- Like Herdr's passthrough_commands: Neovim gets ctrl+hjkl and moves between
-    -- its own windows, then calls `rex focus` at its edge (nvim/lua/keymaps.lua).
+    -- Neovim gets ctrl+hjkl and moves between its own windows, then calls `rex focus` at its edge (nvim/lua/keymaps.lua).
     local terminal = "com.superlogical.terminal"
     for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
       rex.bind("ctrl+" .. key, function(ctx)

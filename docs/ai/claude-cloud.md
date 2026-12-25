@@ -18,7 +18,7 @@ before Claude Code, installs them from this repository.
   and with `attribution.sessionUrl` false, so that commits and pull requests
   carry no session link. `setup.sh` adds the tailnet's SessionStart hook to it
   ("The tailnet").
-- The skills that need neither rbw, nix nor Herdr: `commit`,
+- The skills that need neither rbw, nix nor Rex: `commit`,
   `review-comments` and `review-loop`, rendered by `make claude-cloud`.
 
 The render, like `make chezmoi`, builds mbp's Home Manager file tree and
@@ -85,5 +85,5 @@ setup script cannot do it, since it cannot read the environment's variables.
 
 Nix is installed, but the egress proxy refuses GitHub's tarballs, so no flake
 of this repository evaluates there, and `get.chezmoi.io` is refused too. There
-is no rbw vault, no pi, agy or Herdr, and no `gh`; of the tailnet, only vega.
+is no rbw vault, no pi, agy or Rex, and no `gh`; of the tailnet, only vega.
 `machines/claude-cloud.md` tells the agent so.

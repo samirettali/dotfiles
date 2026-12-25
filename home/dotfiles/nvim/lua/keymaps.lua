@@ -1,4 +1,4 @@
--- Herdr and Rex forward ctrl+hjkl to us instead of moving pane focus while
+-- Rex forwards ctrl+hjkl to us instead of moving pane focus while
 -- nvim is in the foreground. Move between windows here, and hand the key back
 -- to the multiplexer only when there is no window left in that direction.
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
@@ -8,9 +8,7 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
 		if vim.api.nvim_get_current_win() ~= from then
 			return
 		end
-		if vim.env.HERDR_PANE_ID then
-			vim.system({ "herdr", "pane", "focus", "--direction", direction })
-		elseif vim.env.REX_BLOCK and vim.env.REX_BIN_DIR then
+		if vim.env.REX_BLOCK and vim.env.REX_BIN_DIR then
 			vim.system({ vim.env.REX_BIN_DIR .. "/rex", "focus", direction })
 		end
 	end, { desc = "Focus window or pane " .. direction })

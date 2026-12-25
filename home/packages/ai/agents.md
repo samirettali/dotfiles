@@ -40,7 +40,7 @@ Never written a line myself, only through agents:
 
 `mbp` is my own Mac (nix-darwin), where I do everything that is mine. `settali` is my work Mac, where company policy forbids nix. `andromeda` is my Linux server, with the self-hosted services. `vega` is my development server, where new sessions start.
 
-- herdr — terminal multiplexer
+- Rex — terminal and multiplexer
 - Neovim — editor
 - fish — my interactive shell. Your tool shell is zsh on macOS and bash on Linux: write commands for that, and use fish syntax only for commands I will run myself.
 - ripgrep — search in files

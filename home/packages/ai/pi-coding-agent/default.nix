@@ -18,9 +18,6 @@
     done
   '';
 
-  # Matched by pname: herdr ships patched, so it is not the nurPkgs derivation.
-  herdrEnabled = lib.any (p: (p.pname or "") == "herdr") config.home.packages;
-
   modelsConfig = builtins.fromJSON (builtins.readFile ./models.json);
 
   skills = import ../coding-agent-skills.nix {inherit inputs pkgs;};
@@ -56,13 +53,9 @@ in {
     };
   };
 
-  home.sessionVariables = lib.mkIf enabled ({
-      PI_PACKAGE_DIR = "${config.home.homeDirectory}/.pi/pi-source";
-    }
-    // lib.optionalAttrs herdrEnabled {
-      HERDR_TITLE_PROVIDER = "openai";
-      HERDR_TITLE_MODEL = "gpt-6-luna";
-    });
+  home.sessionVariables = lib.mkIf enabled {
+    PI_PACKAGE_DIR = "${config.home.homeDirectory}/.pi/pi-source";
+  };
 
   home.file = lib.mkIf enabled (skillFiles
     // {
@@ -73,12 +66,5 @@ in {
       ".pi/agent/extensions/system-prompt.ts".source = ./extensions/system-prompt.ts;
       ".pi/agent/extensions/theme.ts".source = ./extensions/theme.ts;
       ".pi/agent/extensions/x-search.ts".source = ./extensions/x-search.ts;
-    }
-    // lib.optionalAttrs herdrEnabled {
-      ".pi/agent/extensions/herdr-agent-state.ts" = {
-        source = "${inputs.herdr-fork}/src/integration/assets/pi/herdr-agent-state.ts";
-        force = true;
-      };
-      ".pi/agent/extensions/herdr-session-title.ts".source = ./extensions/herdr-session-title.ts;
     });
 }

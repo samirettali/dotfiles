@@ -23,6 +23,6 @@ the settings and the skills; the clone it ran from is gone.
   branch names hold here too: name the branch `issue-<N>-<slug>` or
   `<type>-<slug>` and push that, not the one the session names.
 - GitHub goes through the session's GitHub tools; `gh` is not installed.
-- pi, agy and Herdr are not here: a review a project asks of GPT or Gemini
+- pi, agy and Rex are not here: a review a project asks of GPT or Gemini
   cannot run, so say so and run Opus's; subagents go through the native
   Agent tool.
