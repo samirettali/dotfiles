@@ -12,6 +12,8 @@
     viAlias = true;
     vimAlias = true;
     vimdiffAlias = true;
+    # The init.lua in home/dotfiles/nvim takes the default path.
+    sideloadInitLua = true;
     extraPackages = with pkgs; [
       tree-sitter
       copilot-language-server # for "copilotlsp" neovim plugin
