@@ -53,6 +53,8 @@ local function setup()
 		return "unittest"
 	end
 
+	local debug_rust_test
+
 	-- The work Mac has no Rust.
 	if vim.fn.executable("cargo") == 1 and vim.fn.executable("lldb-dap") == 1 then
 		local building = false
@@ -142,6 +144,36 @@ local function setup()
 				session.capabilities.supportsRestartRequest = false
 			end
 		end
+
+		-- rust-analyzer knows which binary holds the test and its full name.
+		debug_rust_test = function()
+			local client = vim.lsp.get_clients({ bufnr = 0, name = "rust_analyzer" })[1]
+			if not client then
+				vim.notify("rust-analyzer is not running in this buffer", vim.log.levels.WARN)
+				return
+			end
+			local params = vim.lsp.util.make_position_params(0, client.offset_encoding)
+			client:request("experimental/runnables", params, function(err, runnables)
+				if err then
+					vim.notify("rust-analyzer: " .. err.message, vim.log.levels.ERROR)
+					return
+				end
+				for _, runnable in ipairs(runnables or {}) do
+					if vim.startswith(runnable.label, "test ") then
+						dap.run({
+							type = "cargo",
+							request = "launch",
+							-- The same for every test, so that a second one replaces the open session.
+							name = "Debug test",
+							cargo = vim.list_extend({ "test", "--no-run" }, vim.list_slice(runnable.args.cargoArgs, 2)),
+							args = runnable.args.executableArgs,
+						})
+						return
+					end
+				end
+				vim.notify("No test under the cursor, or rust-analyzer is still loading", vim.log.levels.WARN)
+			end)
+		end
 	end
 
 	vim.keymap.set("n", "<leader>tb", dap.toggle_breakpoint, { desc = "DAP: toggle breakpoint" })
@@ -159,8 +191,8 @@ local function setup()
 			require("dap-go").debug_test()
 		elseif vim.bo.filetype == "python" then
 			require("dap-python").test_method()
-		elseif vim.bo.filetype == "rust" and dap.configurations.rust then
-			dap.run(dap.configurations.rust[2])
+		elseif vim.bo.filetype == "rust" and debug_rust_test then
+			debug_rust_test()
 		end
 	end, { desc = "DAP: debug test" })
 
