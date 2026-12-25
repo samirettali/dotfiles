@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  inputs,
   vars,
   ...
 }: let
@@ -21,11 +20,10 @@
         luaposixPackage
       ]);
 
-  herdrPackage = import ../packages/shell/herdr-package.nix {inherit inputs pkgs;};
-
-  herdrSketchybar = pkgs.callPackage ../packages/shell/scripts/herdr-sketchybar.nix {
+  rexSketchybar = pkgs.callPackage ../packages/shell/scripts/rex-sketchybar.nix {
     sketchybar = config.programs.sketchybar.package;
-    herdr = herdrPackage;
+    # Rex is installed by hand and puts no CLI on PATH.
+    rex = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
   };
 
   mailSketchybar = pkgs.callPackage ../packages/shell/scripts/mail-sketchybar.nix {
@@ -109,18 +107,17 @@ in {
   # linked into ~/Library/Fonts/HomeManager, where macOS finds it.
   home.packages = [pkgs.sketchybar-app-font];
 
-  # Holds Herdr's socket open and triggers the `herdr_agents` event, so the item
-  # is pushed rather than polled. Runs as a LaunchAgent because SbarLua cannot
-  # keep a socket of its own; it survives Herdr restarts by reconnecting.
-  launchd.agents.herdr-sketchybar = {
+  # Holds a connection open to each Rex server and triggers the `rex_agents`
+  # event. `local` is this Mac's server, the others are hosts saved in Rex.
+  launchd.agents.rex-sketchybar = {
     enable = config.programs.sketchybar.enable;
     config = {
-      ProgramArguments = [(lib.getExe herdrSketchybar)];
+      ProgramArguments = [(lib.getExe rexSketchybar) "watch" "local" "andromeda" "vega"];
       RunAtLoad = true;
       KeepAlive = true;
       ProcessType = "Background";
-      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/herdr-sketchybar.log";
-      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/herdr-sketchybar.err.log";
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/rex-sketchybar.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/rex-sketchybar.err.log";
     };
   };
 
@@ -187,7 +184,7 @@ in {
       text = ''
         #!/usr/bin/env ${lib.getExe config.programs.sketchybar.luaPackage}
         SKETCHYBAR_BIN = "${sketchybarExe}"
-        HERDR_BIN = "${lib.getExe herdrPackage}"
+        REX_SKETCHYBAR_BIN = "${lib.getExe rexSketchybar}"
         MARKETS = "${markets}"
         MARKET_DOTS = "${marketDots}"
         -- vars.font in flake.nix, shared with Ghostty, Zed and sottomano.

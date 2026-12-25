@@ -10,8 +10,6 @@ local icons = {
 	gas = ":ethereum:",
 	market = ":statistics:",
 
-	herdr = "\u{f0a0b}",
-
 	status = {
 		github = ":git_hub:",
 		openai = ":openai:",

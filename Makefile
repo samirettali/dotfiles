@@ -63,6 +63,7 @@ check-lint:
 
 check-tests:
 	@node --test tests/config.test.mjs tests/check-nix.test.mjs tests/js-profile.test.mjs tests/claude-cloud.test.mjs
+	@python3 tests/rex-sketchybar.test.py
 	@BROWSER_BIN= node --test home/packages/ai/skills/web-browser/browser.test.mjs
 
 check-pi:

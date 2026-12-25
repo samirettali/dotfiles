@@ -9,31 +9,33 @@ Launchd does not guarantee that AeroSpace starts before Sketchybar.
 Keep the hidden bootstrap item retrying once per second until discovery succeeds, then disable its timer.
 Do not replace this with launch ordering or a fixed startup delay.
 
-## Pending Herdr agents
+## Pending Rex agents
 
-`items/herdr.lua` shows agents waiting for input.
-It counts `blocked` and `done`, never `working` or `idle`.
+`items/rex.lua` shows the agents that wait for you, on this Mac and on the Rex hosts.
+It counts `blocked` and `error` in red and `done` in turquoise, never `working` or `idle`.
 Its popup contains one clickable row per agent.
 
-`herdr-sketchybar` lives under `home/packages/shell/scripts/`.
-A LaunchAgent in `home/mac/sketchybar.nix` keeps Herdr's socket open and triggers the `herdr_agents` event.
+`rex-sketchybar` lives under `home/packages/shell/scripts/`.
+A LaunchAgent in `home/mac/sketchybar.nix` names the hosts, keeps one `rex do rex-agents.lua --all` open to each, and triggers the `rex_agents` event.
 Nothing polls.
 
-- `pane.agent_status_changed` requires a `pane_id`; no global variant exists.
-  Subscribe once per agent pane plus the parameterless lifecycle events.
-  Reconnect whenever the set of agent panes changes.
-  Do not replace this with noisy `pane.updated` subscriptions.
-- Run `herdr agent list` on every event.
-  An event describes one pane, not the current totals, so accumulating payloads would drift after a missed message.
-- Write row details to `~/.cache/sketchybar/herdr-agents.json` before triggering the item.
-  Pane IDs and titles need no custom encoding, and rows cannot disagree with the count.
-- Focus rows with `herdr agent focus <pane_id>`.
-  `herdr pane focus` accepts a direction, not an ID.
-  Also run `open -a Ghostty` because Herdr focus is invisible behind another application.
-- Give the LaunchAgent an explicit store-backed `PATH` for Herdr and Sketchybar.
-  LaunchAgents inherit little environment, and `useUserPackages` installs binaries under
-  `/etc/profiles/per-user/$USER/bin`.
-- Log every watcher failure because click scripts and background agents otherwise fail silently.
+- The agents report their own state to Rex (OSC 7501): no hook is involved.
+  Only the record without an ID is the agent's; the others are its subagents.
+  In an event that ID is an empty string, which is true in Lua.
+- `rex events --all` does not deliver the terminals' status events. A Lua script with `rex.on` and `--all` does, for every session, new ones included.
+- The script reads every agent again on every change of state.
+  An event describes one block, so accumulating payloads would drift after a missed message.
+- `done` leaves the bar when you look at the agent, and only the app knows that.
+  The app writes it to its preferences, `Workspace.programActivitySeen`, within 0.1 seconds: a `receipts` entry with the block and the time of the `done` record, in milliseconds.
+  The watcher reads the file when it changes.
+  The app keeps the last 1000 receipts, so a turn older than all of them counts as seen.
+  The format is undocumented: if a Rex update changes it, `done` stops counting, and the reason is in `~/Library/Logs/rex-sketchybar.err.log`.
+- A host that has not answered for 30 seconds shows a grey dot and an "unreachable" row, only if it had agents: zero would be a lie.
+  The script prints a line every 30 seconds, so the watcher notices a connection that died during sleep.
+- A click runs `rex focus` on the agent's server, which selects its tab, then AppleScript's `show`, which brings the session up in the app.
+  The client action `session.select` would do both, but it needs Remote Control, which is off.
+  macOS asks once to let Sketchybar control Rex.
+- Rex is not installed from nix, so `sketchybar.nix` names its CLI inside `/Applications/Rex.app`.
 
 ## Spotify now playing
 

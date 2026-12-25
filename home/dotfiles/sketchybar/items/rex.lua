@@ -3,46 +3,43 @@ local cjson = require("cjson")
 local colors = require("colors")
 local popup = require("popup")
 
--- Agents waiting for you: blocked, and finished-but-unseen. Hidden while nothing
--- is pending, like the status items, so it only shows up as something to act on.
+-- Agents waiting for you, on this Mac and on the Rex hosts: blocked or failed,
+-- and finished but not looked at yet. Hidden while there is none.
 --
--- Counts are pushed by `herdr-sketchybar`, a launchd agent holding Herdr's
--- socket open, which triggers `herdr_agents`. Nothing here polls. The per-agent
--- rows come from a file that agent writes, read only when the popup opens.
+-- `rex-sketchybar`, a launchd agent, triggers `rex_agents` with the counts.
+-- Nothing here polls. The rows come from a file that agent writes, read only
+-- when the popup opens.
 --
 -- Both counts stay visible at once: blocked and done are different urgencies,
 -- and with several agents pending the colour alone cannot say which is which.
-local DETAIL = (os.getenv("HOME") or "") .. "/.cache/sketchybar/herdr-agents.json"
+local DETAIL = (os.getenv("HOME") or "") .. "/.cache/sketchybar/rex-agents.json"
 
--- Herdr draws every state needing attention as a filled dot; the colour carries
--- the meaning (`state_dot` / `state_label_color` in its sidebar).
 local DOT = "●"
-local STATE_COLOR = { blocked = colors.red, done = colors.turquoise }
+local STATE_COLOR = {
+	blocked = colors.red,
+	failed = colors.red,
+	done = colors.turquoise,
+	unreachable = colors.grey70,
+}
 
 -- Rows are created once and shown or hidden. Adding and removing them per event
 -- would need the ordering kept in sync, and a failure halfway leaves ghosts.
 local MAX_ROWS = 10
 
--- Focusing the pane only moves Herdr's own focus; without activating the
--- terminal the click changes something you cannot see.
-local TERMINAL_APP = "Ghostty"
+sbar.add("event", "rex_agents")
 
-sbar.add("event", "herdr_agents")
-
-local item = sbar.add("item", "herdr.agents", {
+local item = sbar.add("item", "rex.agents", {
 	position = "left",
 	drawing = false,
 	updates = "on",
 	icon = { font = { style = "Bold" }, color = STATE_COLOR.blocked },
 	label = { font = { style = "Bold" }, color = STATE_COLOR.done },
-	-- The popup background is not drawn by default, which leaves the rows
-	-- floating over the desktop. Matched to `bar.lua`.
 })
 
 local rows = {}
 for index = 1, MAX_ROWS do
-	rows[index] = sbar.add("item", "herdr.agents.row." .. index, {
-		position = "popup.herdr.agents",
+	rows[index] = sbar.add("item", "rex.agents.row." .. index, {
+		position = "popup.rex.agents",
 		drawing = false,
 		icon = { string = DOT, padding_right = 6 },
 		label = { max_chars = 40 },
@@ -63,28 +60,34 @@ local function read_pending()
 	return decoded.agents
 end
 
+local function row_label(entry)
+	if entry.status == "unreachable" then
+		return ("%s · unreachable"):format(entry.host)
+	end
+	local label = ("%s · %s"):format(entry.project, entry.status)
+	return entry.host == "local" and label or ("%s · %s"):format(entry.host, label)
+end
+
+local function row_click(entry)
+	local close = ("sketchybar --set %s popup.drawing=off"):format(item.name)
+	if entry.status == "unreachable" then
+		return close
+	end
+	-- REX_SKETCHYBAR_BIN is set in sketchybarrc: a click_script runs through a
+	-- shell that does not have the nix profile on PATH.
+	return ("%s; %s focus %q %q %q"):format(close, REX_SKETCHYBAR_BIN, entry.host, entry.session, entry.block)
+end
+
 local function fill_popup()
 	local pending = read_pending()
 	for index = 1, MAX_ROWS do
 		local entry = pending[index]
 		if entry then
-			local color = STATE_COLOR[entry.status] or colors.grey70
 			rows[index]:set({
 				drawing = true,
-				icon = { color = color },
-				label = { string = ("%s · %s"):format(entry.project, entry.status) },
-				-- `agent focus` jumps to a pane by id, switching workspace and
-				-- tab on the way; `pane focus` is directional (left/right/up/
-				-- down) and silently prints usage when handed an id.
-				--
-				-- HERDR_BIN is set in sketchybarrc: a click_script runs through
-				-- a shell that does not have the nix profile on PATH.
-				click_script = ("%s agent focus %q; open -a %q; sketchybar --set %s popup.drawing=off"):format(
-					HERDR_BIN,
-					entry.pane_id,
-					TERMINAL_APP,
-					item.name
-				),
+				icon = { color = STATE_COLOR[entry.status] or colors.grey70 },
+				label = { string = row_label(entry) },
+				click_script = row_click(entry),
 			})
 		else
 			rows[index]:set({ drawing = false })
@@ -99,19 +102,25 @@ local function fill_popup()
 	end
 end
 
-item:subscribe("herdr_agents", function(env)
+item:subscribe("rex_agents", function(env)
 	local blocked = tonumber(env.blocked) or 0
 	local done = tonumber(env.done) or 0
+	local unreachable = tonumber(env.unreachable) or 0
 
-	alerts.show("herdr", blocked + done > 0)
-	if blocked + done == 0 then
+	alerts.show("rex", blocked + done + unreachable > 0)
+	if blocked + done + unreachable == 0 then
 		item:set({ drawing = false, popup = { drawing = false } })
 		return
 	end
 
+	-- A grey dot alone means that a host with agents on it does not answer.
+	local only_unreachable = blocked + done == 0
 	item:set({
 		drawing = true,
-		icon = { string = blocked > 0 and (DOT .. " " .. blocked) or "" },
+		icon = {
+			string = blocked > 0 and (DOT .. " " .. blocked) or only_unreachable and DOT or "",
+			color = only_unreachable and STATE_COLOR.unreachable or STATE_COLOR.blocked,
+		},
 		label = { string = done > 0 and (DOT .. " " .. done) or "" },
 	})
 
