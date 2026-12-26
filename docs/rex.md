@@ -12,6 +12,15 @@ Read this before changing the Rex configuration, its agent hooks, or its Neovim 
 On `mbp`, `rex` on `PATH` is the CLI inside the app, which can be older than the running server: use `$REX_BIN_DIR/rex` in a Rex terminal.
 `rex -S HOST` runs any command against a saved host.
 
+## Settings
+
+Rex reads its settings window from the `com.superlogical.rex` preferences, not from `init.lua`: there, `rex.set` accepts only resume rules. `home/mac/rex.nix` writes both.
+
+- To try a setting, change it in the app. It lasts until the next switch, which puts back every value `rex.nix` declares. To keep it, copy its new value to `rex.nix` first.
+- Read a value with `defaults read com.superlogical.rex KEY`. The same preferences hold window positions and the text of past notifications, so do not dump them whole.
+- `rex-themes.py` writes the custom themes, all in one preference.
+- Remote Control is not declared, so that Samir turns it on by hand.
+
 ## Agents
 
 Claude Code, Codex, pi and agy report their state to Rex by themselves, with an escape sequence. `docs/sketchybar.md` covers how the bar reads it.
