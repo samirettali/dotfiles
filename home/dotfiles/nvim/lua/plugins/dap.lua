@@ -4,10 +4,17 @@ vim.pack.add({
 	"https://github.com/leoluz/nvim-dap-go",
 	"https://github.com/mfussenegger/nvim-dap-python",
 	"https://github.com/igorlfs/nvim-dap-view",
+	"https://github.com/Weissle/persistent-breakpoints.nvim",
 }, { load = function() end })
 
 local function setup()
-	for _, plugin in ipairs({ "nvim-dap", "nvim-dap-go", "nvim-dap-python", "nvim-dap-view" }) do
+	for _, plugin in ipairs({
+		"nvim-dap",
+		"nvim-dap-go",
+		"nvim-dap-python",
+		"nvim-dap-view",
+		"persistent-breakpoints.nvim",
+	}) do
 		vim.cmd.packadd(plugin)
 	end
 
@@ -185,11 +192,38 @@ local function setup()
 		end
 	end
 
-	vim.keymap.set("n", "<leader>tb", dap.toggle_breakpoint, { desc = "DAP: toggle breakpoint" })
+	local breakpoints = require("dap.breakpoints")
+	require("persistent-breakpoints").setup({
+		load_breakpoints_event = "BufReadPost",
+		-- In a buffer that is not read yet, as after a session is restored, every
+		-- breakpoint lands on line 1. Without it, BufReadPost loads it again.
+		on_load_breakpoint = function(_, buf)
+			if not vim.api.nvim_buf_is_loaded(buf) then
+				breakpoints.remove(buf, 1)
+			end
+		end,
+	})
+	local saved = require("persistent-breakpoints.api")
+	-- The buffer that triggered this setup is already read.
+	saved.load_breakpoints()
+
+	-- Edits move the breakpoints, and the plugin saves them only when they change.
+	vim.api.nvim_create_autocmd("BufWritePost", {
+		group = vim.api.nvim_create_augroup("dap_save_breakpoints", { clear = true }),
+		callback = function(args)
+			local file = vim.api.nvim_buf_get_name(args.buf)
+			if breakpoints.get()[args.buf] or require("persistent-breakpoints.inmemory").bps[file] then
+				vim.api.nvim_buf_call(args.buf, saved.breakpoints_changed_in_current_buffer)
+			end
+		end,
+	})
+
+	vim.keymap.set("n", "<leader>tb", saved.toggle_breakpoint, { desc = "DAP: toggle breakpoint" })
 	vim.keymap.set("n", "<leader>tB", function()
 		vim.ui.input({ prompt = "Breakpoint condition: " }, function(condition)
 			if condition then
 				dap.set_breakpoint(condition)
+				saved.breakpoints_changed_in_current_buffer()
 			end
 		end)
 	end, { desc = "DAP: set conditional breakpoint" })
