@@ -19,6 +19,7 @@
             {externalDiffCommand = "difft --color=always";}
           ];
         };
+      update.method = "never";
       promptToReturnFromSubprocess = false;
       customCommands = [
         # TODO
