@@ -1,11 +1,10 @@
 sbar = require("sketchybar")
 
-sbar.begin_config()
-
+-- No `begin_config` and `end_config`: they draw every item in one batch, and with
+-- two displays the second one's first items then stay blank until a restart.
 require("bar")
 require("items")
 
 sbar.hotload(false)
-sbar.end_config()
 
 sbar.event_loop()
