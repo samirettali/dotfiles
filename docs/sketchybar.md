@@ -178,6 +178,9 @@ The resets left:
 
 ## Spacing and separators
 
+The left side holds what comes and goes, plus Spotify; the right side holds what is always there.
+On the built-in screen the right side has 788 points before the notch, so check a new or wider item there.
+
 `separator.lua` adds a thin `|` between groups, and `items/init.lua` places one between the `require` calls.
 The items that show only when something needs you (unread mail, pending agents, provider incidents) sit on the left after the front app, behind one separator from `alerts.lua`, and their popups open left-aligned.
 Each reports its visibility with `alerts.show`, and the separator shows while any of them does.

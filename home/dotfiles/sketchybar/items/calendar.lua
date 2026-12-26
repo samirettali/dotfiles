@@ -7,9 +7,8 @@ local cal = sbar.add("item", {
 })
 
 cal:subscribe({ "forced", "routine", "system_woke" }, function(_)
-	local date = os.date("%a %d")
-	local time = os.date("%H:%M:%S")
-	local label = ("%s - %s"):format(date, time)
+	-- No date: on the laptop's screen it pushed the AI usage under the notch.
+	local label = os.date("%H:%M:%S")
 
 	local item = {
 		label = {
