@@ -15,9 +15,18 @@ local function setup()
 
 	require("dap-view").setup({
 		auto_toggle = true,
-		winbar = { controls = { enabled = true } },
+		winbar = { default_section = "scopes", controls = { enabled = true } },
 		windows = { terminal = { hide = { "go" } } },
 	})
+	-- The panel opens just before these two, on the last section used. show_view
+	-- can move the cursor into the panel, so this puts the cursor back.
+	for _, request in ipairs({ "launch", "attach" }) do
+		dap.listeners.after[request]["open-on-scopes"] = function()
+			local window = vim.api.nvim_get_current_win()
+			require("dap-view").show_view("scopes")
+			vim.api.nvim_set_current_win(window)
+		end
+	end
 
 	require("dap-go").setup()
 
@@ -186,6 +195,15 @@ local function setup()
 	end, { desc = "DAP: set conditional breakpoint" })
 	vim.keymap.set("n", "<leader>dc", dap.continue, { desc = "DAP: start, or continue to the next breakpoint" })
 	vim.keymap.set("n", "<leader>gc", dap.run_to_cursor, { desc = "DAP: run to cursor" })
+	vim.keymap.set({ "n", "x" }, "<leader>dk", function()
+		require("dap-view").hover()
+	end, { desc = "DAP: show the value under the cursor" })
+	vim.keymap.set({ "n", "x" }, "<leader>dw", function()
+		require("dap-view").add_expr()
+	end, { desc = "DAP: watch the expression under the cursor" })
+	vim.keymap.set("n", "<leader>dv", function()
+		require("dap-view").virtual_text_toggle()
+	end, { desc = "DAP: toggle the values next to the code" })
 	vim.keymap.set("n", "<leader>dd", function()
 		if vim.bo.filetype == "go" then
 			require("dap-go").debug_test()
