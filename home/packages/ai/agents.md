@@ -123,4 +123,14 @@ How it looks:
 
 - To change these instructions, edit `~/dev/dotfiles/home/packages/ai/agents.md`; the dotfiles `AGENTS.md` says how the deployed copies are put together.
 - Never use a built-in memory tool. I run Claude Code, Codex, pi and agy, and per-tool memories drift apart; `AGENTS.md` is the only store.
-- Put durable facts in the relevant project's `AGENTS.md`. Anything long or rarely needed gets its own file, linked from there in one line.
+- A fact about a project goes where "A project's AGENTS.md" below says.
+
+## A project's AGENTS.md
+
+- It holds only what almost every task in the project needs: what the project is, the everyday commands, the rules I gave, and an index of `docs/` that says when to read each page. What only some tasks need goes in a `docs/` page.
+- A feature or a fix edits it only when it changes one of those.
+- Write a rule as it stands today, in a few lines, with no date, story, measurement or earlier version. When a rule changes, replace it.
+- Never describe there what a function, a test, a switch or a `make` target does: the code says it. A `docs/` page explains how the parts work together. Put a non-obvious constraint in a comment next to the code it binds.
+- History lives in git and in the issues. The reason for a change goes in its commit message. A decision not to build something, with its reason, goes in a comment on its issue. Neither goes in `AGENTS.md` or `docs/`.
+- Before you undo something or propose it again, and its reason is unclear, read `git blame`, `git log` and the issues, closed ones included.
+- Its length follows from these rules: a few hundred lines is normal. Past 1,000 lines, reread the whole file against them and delete what breaks them. Never drop a rule I gave, or move text to `docs/` unread, only to make the file shorter.

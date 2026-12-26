@@ -1,9 +1,10 @@
 # Closing an issue
 
 1. If behaviour changed, update the docs **in the same PR**. A doc deferred to a
-   later PR is a doc that falls behind. `AGENTS.md` stays thin: what the project
-   is, commands, conventions, and a one-line index entry per `docs/` page.
-   Everything else lives in `docs/`, versioned alongside the code. No wiki.
+   later PR is a doc that falls behind. Edit `AGENTS.md` only as
+   "A project's AGENTS.md" in the global instructions allows. The docs say how
+   things stand today, and the reason for the change goes in the commit message.
+   No wiki.
 2. Open the PR with the reference that closes the issue:
 
    ```sh

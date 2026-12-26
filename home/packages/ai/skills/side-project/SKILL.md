@@ -50,17 +50,15 @@ Scaffold `AGENTS.md` and `docs/` when initializing a project. Start with a small
 `docs/architecture.md` explaining the actual components and boundaries; add
 subsystem pages only when there is something project-specific to preserve.
 
-Keep `AGENTS.md` thin: project summary, common commands, cross-cutting
-conventions, repository shape, concise deviations from these defaults, and a
-**conditional documentation index**. Do not repeat this skill's defaults.
+`AGENTS.md` follows "A project's AGENTS.md" in the global instructions. In a side
+project it also holds the repository shape and the concise deviations from these
+defaults. Do not repeat this skill's defaults.
 
-Put architecture decisions, subsystem invariants, operational procedures and
-troubleshooting knowledge in `docs/<topic>.md`. Separate current guidance from
-historical investigations: keep measurements, rejected approaches and their
-reasons under `docs/history/`, labeled as history rather than current commands.
-When a section stops applying to most tasks, extract it instead of appending
-more detail to the root file. Existing projects can adopt this incrementally;
-preserve the knowledge rather than compressing it into a lossy summary.
+Put the current architecture, subsystem invariants, operational procedures and
+troubleshooting knowledge in `docs/<topic>.md`, as they stand today. Measurements
+and rejected approaches go in the commit message or in a comment on the issue.
+When a section of `AGENTS.md` stops applying to most tasks, move what still holds
+to its `docs/` page and delete the rest.
 
 Example (only create the pages the project actually needs):
 
@@ -70,8 +68,6 @@ docs/
   architecture.md
   authentication.md
   operations.md
-  history/
-    search-benchmark.md
 ```
 
 An index tells the reader when to load a page, not just that it exists:
@@ -84,7 +80,6 @@ Read only the pages relevant to the task:
 - `docs/architecture.md` — read before changing component boundaries or data ownership.
 - `docs/authentication.md` — read before changing login, sessions or access rules.
 - `docs/operations.md` — read before running deployments, migrations or recovery.
-- `docs/history/search-benchmark.md` — historical measurements; read when revisiting search tradeoffs.
 ```
 
 GitHub issues, Projects and pull requests remain the task tracker. Documentation

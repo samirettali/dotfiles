@@ -1,6 +1,6 @@
 ## Projects
 
-Each lives under `~/dev` with its own `AGENTS.md`. Read it before working on the project, and add to it any decision the code alone would not reveal.
+Each lives under `~/dev` with its own `AGENTS.md`. Read it before working on the project.
 
 - dotfiles — NixOS + home-manager config.
 - servers — the machines I own and what runs on them, Docker Compose + Ansible. `andromeda`, `vega` and `orion` today.
