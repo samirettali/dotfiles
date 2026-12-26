@@ -23,7 +23,7 @@
     nurPkgs.sottovoce
     shottr
     slack
-    inputs.nixpkgs-telegram.legacyPackages.${stdenv.hostPlatform.system}.telegram-desktop # TODO: use nixpkgs', see flake.nix
+    inputs.nixpkgs-pinned.legacyPackages.${stdenv.hostPlatform.system}.telegram-desktop # TODO: use nixpkgs', see flake.nix
     the-unarchiver
   ];
 

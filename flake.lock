@@ -207,7 +207,7 @@
         "type": "github"
       }
     },
-    "nixpkgs-telegram": {
+    "nixpkgs-pinned": {
       "locked": {
         "lastModified": 1797493581,
         "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
@@ -251,7 +251,7 @@
         "monid-skill": "monid-skill",
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-telegram": "nixpkgs-telegram",
+        "nixpkgs-pinned": "nixpkgs-pinned",
         "pi-autoresearch": "pi-autoresearch",
         "samirettali-nur": "samirettali-nur",
         "skills": "skills",

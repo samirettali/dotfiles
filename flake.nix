@@ -4,9 +4,12 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable"; # TODO: should use nixos-unstable for NixOS?
 
-    # TODO: drop once microsoft-gsl, which telegram-desktop needs, builds with
-    # nixpkgs' clang again. This revision's telegram-desktop is in the binary cache.
-    nixpkgs-telegram.url = "github:nixos/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
+    # For the packages that do not build on darwin with nixpkgs' current clang.
+    # This revision has them in the binary cache.
+    # TODO: drop once these build again:
+    # - microsoft-gsl, for telegram-desktop
+    # - gfxstream, for colima: https://github.com/NixOS/nixpkgs/issues/607201
+    nixpkgs-pinned.url = "github:nixos/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
 
     home-manager = {
       url = "github:nix-community/home-manager";

@@ -1,6 +1,10 @@
-{pkgs, ...}: {
+{
+  inputs,
+  pkgs,
+  ...
+}: {
   home.packages = with pkgs; [
-    colima
+    inputs.nixpkgs-pinned.legacyPackages.${stdenv.hostPlatform.system}.colima # TODO: use nixpkgs', see flake.nix
     docker-client
     docker-compose
   ];
