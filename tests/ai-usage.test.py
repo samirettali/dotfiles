@@ -22,10 +22,11 @@ def payload(answered_at, percent=40):
     }
 
 
-def message(at, percent, account="main", agent="claude", resets=(), read_at=0):
+def message(at, percent, account="main", agent="claude", plan="max_20x", resets=(), read_at=0):
     return {
         "agent": agent,
         "account": account,
+        "plan": plan,
         "at": at,
         "windows": [usage.window(7 * DAY, percent, NOW + DAY)],
         "resets": list(resets),
@@ -38,6 +39,16 @@ class Claude(unittest.TestCase):
 
     def test_time_is_the_responses(self):
         self.assertEqual(usage.claude_message(payload(NOW - 20), self.state, NOW)["at"], NOW - 20)
+
+    def test_email_and_plan(self):
+        def published(**fields):
+            oauth = {"accountUuid": "main", "emailAddress": "me@example.com", **fields}
+            sent = usage.claude_message(payload(NOW), {"oauthAccount": oauth}, NOW)
+            return sent["email"], sent["plan"]
+
+        max_plan = {"organizationType": "claude_max", "organizationRateLimitTier": "default_claude_max_5x"}
+        self.assertEqual(published(**max_plan), ("me@example.com", "max_5x"))
+        self.assertEqual(published(organizationType="claude_pro")[1], "pro")
 
     def test_an_idle_session_publishes_nothing(self):
         self.assertIsNone(usage.claude_message(payload(NOW - 301), self.state, NOW))
@@ -89,7 +100,7 @@ class Polled(unittest.TestCase):
             "rateLimits": {"primary": {"usedPercent": 0, "windowDurationMins": 43200, "resetsAt": NOW + 30 * DAY}},
         }
         self.assertEqual(
-            usage.codex_message(result, NOW)["windows"],
+            usage.codex_message(result, {}, NOW)["windows"],
             [{"seconds": 30 * DAY, "percent": 0, "resets_at": None}],
         )
 
@@ -105,8 +116,8 @@ class Polled(unittest.TestCase):
                 }
             ]
         }
-        (only,) = usage.agy_messages(data, NOW)
-        self.assertEqual(only["group"], "Gemini")
+        (only,) = usage.agy_messages(data, "me@example.com", NOW)
+        self.assertEqual((only["group"], only["email"]), ("Gemini", "me@example.com"))
         self.assertEqual([w["percent"] for w in only["windows"]], [100, 12.5])
 
 
@@ -115,7 +126,6 @@ class Kept(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.path = str(pathlib.Path(directory.name) / "usage.json")
-        usage.claude_account = lambda: "main"
         usage.subprocess = type("quiet", (), {"run": staticmethod(lambda *a, **k: None), "TimeoutExpired": TimeoutError})
         self.store = usage.Store(self.path)
 
@@ -130,10 +140,13 @@ class Kept(unittest.TestCase):
         self.store.apply(message(NOW, 5))
         self.assertEqual(self.sections()[0]["windows"][0]["percent"], 5)
 
-    def test_accounts_stay_apart(self):
-        self.store.apply(message(NOW, 90, account="other"))
-        self.store.apply(message(NOW, 10))
-        self.assertEqual([(s["account"], s["main"]) for s in self.sections()], [("main", True), ("other", False)])
+    def test_the_most_expensive_plan_comes_first(self):
+        self.store.apply(message(NOW, 0, account="a", agent="codex", plan="free"))
+        self.store.apply(message(NOW, 0, account="b", agent="codex", plan="prolite"))
+        self.store.apply(message(NOW, 0, account="c", plan=None))
+        self.store.apply(message(NOW, 0, account="d", plan="max_5x"))
+        self.store.apply(message(NOW, 0, account="e", plan="max_20x"))
+        self.assertEqual([s["account"] for s in self.sections()], ["e", "d", "c", "b", "a"])
 
     def test_resets_have_their_own_time(self):
         reset = {"name": "Full", "left": 1, "expires_at": NOW + DAY}
@@ -141,11 +154,6 @@ class Kept(unittest.TestCase):
         self.store.apply(message(NOW, 60, read_at=NOW - 500))
         (only,) = self.sections()
         self.assertEqual((only["windows"][0]["percent"], only["resets"]), (60, [reset]))
-
-    def test_codex_main_is_the_account_this_mac_polls(self):
-        self.store.apply(message(NOW, 0, account="other", agent="codex"))
-        self.store.polled("codex", [message(NOW, 90, account="mine", agent="codex")])
-        self.assertEqual([(s["account"], s["main"]) for s in self.sections()], [("mine", True), ("other", False)])
 
     def test_survives_a_restart(self):
         self.store.apply(message(NOW, 60))

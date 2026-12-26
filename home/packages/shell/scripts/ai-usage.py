@@ -32,6 +32,11 @@ PAGES = {
     "codex": "https://chatgpt.com/codex/settings/usage",
     "agy": "https://antigravity.google/g1-activity",
 }
+# Cheapest first. The most expensive account of an agent comes first in the bar.
+PLANS = {
+    "claude": ["free", "pro", "max_5x", "max_20x"],
+    "codex": ["free", "go", "plus", "prolite", "pro", "promax"],
+}
 
 HOME = os.path.expanduser("~")
 CLAUDE_STATE = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR", HOME), ".claude.json")
@@ -92,8 +97,10 @@ def window(seconds: int, percent: float, resets_at: object) -> dict:
 # Claude
 
 
-def claude_account() -> str | None:
-    return (read_json(CLAUDE_STATE).get("oauthAccount") or {}).get("accountUuid")
+def claude_plan(oauth: dict) -> str:
+    # The tier tells the two Max plans apart: "default_claude_max_20x".
+    tier = re.search(r"max_\d+x", oauth.get("organizationRateLimitTier") or "")
+    return tier.group() if tier else (oauth.get("organizationType") or "").removeprefix("claude_")
 
 
 def claude_resets(state: dict, account: str) -> tuple[list[dict], int]:
@@ -150,7 +157,8 @@ def claude_message(payload: dict, state: dict, now: float, answered: bool = Fals
     """
     cache = payload.get("prompt_cache") or {}
     ttl = CACHE_TTL.get(cache.get("ttl"))
-    account = (state.get("oauthAccount") or {}).get("accountUuid")
+    oauth = state.get("oauthAccount") or {}
+    account = oauth.get("accountUuid")
     at = cache["expires_at"] - ttl if ttl and cache.get("expires_at") else 0
     if answered:
         at = int(now)
@@ -168,6 +176,8 @@ def claude_message(payload: dict, state: dict, now: float, answered: bool = Fals
     return {
         "agent": "claude",
         "account": account,
+        "email": oauth.get("emailAddress"),
+        "plan": claude_plan(oauth),
         "at": at,
         "windows": windows,
         "resets": resets,
@@ -178,12 +188,13 @@ def claude_message(payload: dict, state: dict, now: float, answered: bool = Fals
 # Codex
 
 
-def codex_limits() -> dict:
-    """Ask the Codex CLI, which also refreshes its own token."""
+def codex_limits() -> tuple[dict, dict]:
+    """Ask the Codex CLI, which also refreshes its own token, for the limits and the account."""
     requests = [
         {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "ai-usage", "title": "ai-usage", "version": "1.0.0"}}},
         {"method": "initialized", "params": {}},
         {"id": 2, "method": "account/rateLimits/read", "params": {}},
+        {"id": 3, "method": "account/read", "params": {}},
     ]
     process = subprocess.Popen(
         ["codex", "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
@@ -193,6 +204,7 @@ def codex_limits() -> dict:
         process.stdin.flush()
         deadline = time.monotonic() + 20
         buffer = b""
+        results = {}
         # The server never closes its stdout, so wait only until the deadline.
         while (remaining := deadline - time.monotonic()) > 0:
             if not select.select([process.stdout], [], [], remaining)[0]:
@@ -204,17 +216,19 @@ def codex_limits() -> dict:
             *lines, buffer = buffer.split(b"\n")
             for line in lines:
                 message = json.loads(line)
-                if message.get("id") == 2:
+                if message.get("id") in (2, 3):
                     if "result" not in message:
                         raise ValueError(f"codex: {message.get('error')}")
-                    return message["result"]
+                    results[message["id"]] = message["result"]
+            if len(results) == 2:
+                return results[2], results[3].get("account") or {}
         raise ValueError("codex app-server did not answer")
     finally:
         process.kill()
         process.wait()
 
 
-def codex_message(result: dict, now: float) -> dict:
+def codex_message(result: dict, account: dict, now: float) -> dict:
     limits = result.get("rateLimits") or {}
     windows = []
     for key in ("primary", "secondary"):
@@ -228,6 +242,8 @@ def codex_message(result: dict, now: float) -> dict:
     return {
         "agent": "codex",
         "account": result.get("accountId") or "unknown",
+        "email": account.get("email"),
+        "plan": account.get("planType"),
         "at": int(now),
         "windows": sorted(windows, key=lambda w: w["seconds"]),
         "resets": [
@@ -242,21 +258,28 @@ def codex_message(result: dict, now: float) -> dict:
 # Antigravity
 
 
-def agy_limits() -> dict:
+def agy_limits() -> tuple[dict, str | None]:
     """Ask the CLI. The endpoint behind it answers only to the CLI's own name."""
-    # Every run in print mode opens a new log file unless told otherwise.
-    raw = subprocess.run(
-        ["agy", "--log-file", "/dev/null", "-p", "/usage", "--output-format", "json"],
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        timeout=40,
-        check=True,
-    )
-    return json.loads(raw.stdout)["command"]["data"]
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "agy.log")
+        raw = subprocess.run(
+            ["agy", "--log-file", path, "-p", "/usage", "--output-format", "json"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=40,
+            check=True,
+        )
+        # Only the log names the account.
+        try:
+            with open(path, errors="replace") as handle:
+                email = re.search(r"applyAuthResult: email=([^\s,]+@[^\s,]+)", handle.read())
+        except OSError:
+            email = None
+    return json.loads(raw.stdout)["command"]["data"], email and email.group(1)
 
 
-def agy_messages(data: dict, now: float) -> list[dict]:
+def agy_messages(data: dict, email: str | None, now: float) -> list[dict]:
     """One message per group of models, because each has its own limits."""
     messages = []
     for group in data.get("groups") or []:
@@ -273,6 +296,7 @@ def agy_messages(data: dict, now: float) -> list[dict]:
                 {
                     "agent": "agy",
                     "account": "local",
+                    "email": email,
                     "group": name,
                     "at": int(now),
                     "windows": sorted(windows, key=lambda w: w["seconds"]),
@@ -336,22 +360,19 @@ class Store:
                 self.sections[key] = section
 
     def save(self, now: float) -> None:
-        """Mark the accounts this Mac is signed in to, then write and notify."""
+        """Order the accounts, the most expensive plan first, then write and notify."""
+
+        def order(section: dict) -> tuple:
+            plans = PLANS.get(section["agent"], [])
+            plan = section.get("plan")
+            cost = plans.index(plan) if plan in plans else -1
+            return list(PAGES).index(section["agent"]), -cost, section["account"]
+
         with self.lock:
-            claude = claude_account()
             for key, section in list(self.sections.items()):
                 if now - section["at"] > FORGET_SECONDS:
                     del self.sections[key]
-                    continue
-                if section["agent"] == "claude":
-                    section["main"] = section["account"] == claude
-                else:
-                    section["main"] = section.get("polled", False)
-            order = list(PAGES)
-            sections = sorted(
-                self.sections.values(), key=lambda s: (order.index(s["agent"]), not s["main"], s.get("host") or "")
-            )
-            write_json(self.path, {"sections": sections})
+            write_json(self.path, {"sections": sorted(self.sections.values(), key=order)})
         try:
             subprocess.run(["sketchybar", "--trigger", "ai_usage"], capture_output=True, timeout=10)
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -395,8 +416,8 @@ def follow(store: Store) -> None:
 
 def poll(store: Store) -> None:
     for agent, read in (
-        ("codex", lambda now: [codex_message(codex_limits(), now)]),
-        ("agy", lambda now: agy_messages(agy_limits(), now)),
+        ("codex", lambda now: [codex_message(*codex_limits(), now)]),
+        ("agy", lambda now: agy_messages(*agy_limits(), now)),
     ):
         try:
             messages = read(time.time())
@@ -431,7 +452,7 @@ def main() -> int:
             # Claude Code shows nothing of this, and the next run tries again.
             log(f"claude: {error!r}")
     elif command == "codex":
-        publish(codex_message(codex_limits(), time.time()))
+        publish(codex_message(*codex_limits(), time.time()))
     elif command == "watch":
         watch()
     else:

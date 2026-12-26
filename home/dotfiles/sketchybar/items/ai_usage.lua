@@ -3,10 +3,12 @@ local colors = require("colors")
 local icons = require("icons")
 local popup = require("popup")
 
--- Percentages used. An account other than this Mac's shows in the bar from WARN.
+-- Percentages used.
 local WARN = 75
 local CRITICAL = 90
 local BAR_WIDTH = 90
+-- Accounts per agent in the bar. The popup has all of them.
+local SLOTS = 4
 -- `ai-usage watch` polls every 5 minutes; a login it cannot read turns grey.
 local STALE_SECONDS = 900
 local USAGE_FILE = (os.getenv("HOME") or "") .. "/.cache/sketchybar/ai-usage.json"
@@ -16,8 +18,9 @@ local AGENTS = {
 	{ key = "agy", name = "Antigravity", icon = icons.antigravity, color = colors.white },
 }
 
--- One percentage per agent, the most used window of this Mac's account. The
--- popup has every window of every account, and the resets left.
+-- One percentage per account, its most used window. The popup has every window
+-- of every account, and the resets left. USAGE_FILE lists each agent's accounts
+-- from the most expensive plan, and the first one gets the coloured icon.
 --
 -- `ai-usage watch`, a launchd agent, writes USAGE_FILE and triggers `ai_usage`.
 -- The minute timer only re-reads the file, to zero a window once it resets.
@@ -38,21 +41,22 @@ local anchor = sbar.add("item", "usage", {
 local agent_names = {}
 local bar_items = {}
 
--- Right-side items render rightmost first, so the last agent comes first and
--- each agent's other accounts before its own.
+-- Right-side items render rightmost first, so the last agent comes first, and so
+-- does its last account. An item added later would land left of the whole group,
+-- so every slot exists from the start.
 for index = #AGENTS, 1, -1 do
 	local agent = AGENTS[index]
 	agent_names[agent.key] = agent.name
 	bar_items[agent.key] = {}
-	for _, kind in ipairs({ "other", "main" }) do
-		bar_items[agent.key][kind] = sbar.add("item", ("usage.%s.%s"):format(agent.key, kind), {
+	for slot = SLOTS, 1, -1 do
+		bar_items[agent.key][slot] = sbar.add("item", ("usage.%s.%d"):format(agent.key, slot), {
 			position = "right",
 			drawing = false,
 			updates = "on",
 			icon = {
 				string = agent.icon,
 				font = icons.app_font,
-				color = kind == "main" and agent.color or colors.grey70,
+				color = slot == 1 and agent.color or colors.grey70,
 			},
 		})
 	end
@@ -102,17 +106,17 @@ local function read_sections()
 	for _, raw in ipairs(document.sections) do
 		local section = {
 			agent = raw.agent,
-			main = raw.main == true,
+			account = raw.account,
+			email = type(raw.email) == "string" and raw.email or "",
+			group = raw.group,
 			url = raw.url,
 			stale = raw.polled == true and now - raw.at > STALE_SECONDS,
-			title = agent_names[raw.agent] .. (raw.group and " " .. raw.group or ""),
 			worst = 0,
 			windows = {},
 			resets = {},
 		}
-		if not section.main and raw.host then
-			section.title = section.title .. " on " .. raw.host
-		end
+		local previous = sections[#sections]
+		section.first = not previous or previous.agent ~= section.agent or previous.account ~= section.account
 		for _, window in ipairs(raw.windows) do
 			local at = number(window.resets_at)
 			local percent = math.ceil(window.percent)
@@ -144,7 +148,7 @@ local signature
 local function build_popup(sections)
 	local parts = {}
 	for _, section in ipairs(sections) do
-		parts[#parts + 1] = ("%s:%d:%d"):format(section.title, #section.windows, #section.resets)
+		parts[#parts + 1] = ("%s:%s:%s:%d:%d"):format(section.agent, section.account, section.group or "", #section.windows, #section.resets)
 	end
 	local wanted = table.concat(parts, "|")
 	if wanted == signature then
@@ -162,14 +166,25 @@ local function build_popup(sections)
 	end
 	for position, section in ipairs(sections) do
 		local click = ("/usr/bin/open %q; %s --set %s popup.drawing=off"):format(section.url, SKETCHYBAR_BIN, anchor.name)
-		add("item", function(item, current)
-			item:set({ label = { drawing = current[position].stale } })
-		end, {
-			position = "popup." .. anchor.name,
-			icon = { string = section.title, padding_right = 2 },
-			label = { drawing = false, string = "(cached)", color = colors.grey70 },
-			click_script = click,
-		})
+		if section.first then
+			add("item", function(item, current)
+				local account = current[position]
+				item:set({ label = { string = account.email .. (account.stale and " (cached)" or "") } })
+			end, {
+				position = "popup." .. anchor.name,
+				icon = { string = agent_names[section.agent], padding_right = 2 },
+				label = { color = colors.grey70 },
+				click_script = click,
+			})
+		end
+		if section.group then
+			add("item", function() end, {
+				position = "popup." .. anchor.name,
+				icon = { string = section.group, color = colors.grey70 },
+				label = { drawing = false },
+				click_script = click,
+			})
+		end
 		for index in ipairs(section.windows) do
 			add("slider", function(item, current)
 				local window = current[position].windows[index]
@@ -209,20 +224,20 @@ end
 
 local function render()
 	local sections = read_sections()
-	local worst = {}
+	local accounts = {}
 	for _, agent in ipairs(AGENTS) do
-		worst[agent.key] = {}
+		accounts[agent.key] = {}
 	end
 	for _, section in ipairs(sections) do
-		local kind = section.main and "main" or "other"
-		local figures = worst[section.agent]
-		if section.main or section.worst >= WARN then
-			figures[kind] = math.max(figures[kind] or 0, section.worst)
+		local worst = accounts[section.agent]
+		if section.first then
+			worst[#worst + 1] = 0
 		end
+		worst[#worst] = math.max(worst[#worst], section.worst)
 	end
 	for key, items in pairs(bar_items) do
-		for kind, item in pairs(items) do
-			local percent = worst[key][kind]
+		for slot, item in ipairs(items) do
+			local percent = accounts[key][slot]
 			item:set({
 				drawing = percent ~= nil,
 				label = { string = ("%d%%"):format(percent or 0), color = color_for(percent or 0) },

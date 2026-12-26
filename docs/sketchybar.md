@@ -146,10 +146,12 @@ Poll each provider every minute while healthy and every 15 seconds during an inc
 
 ## AI usage limits
 
-`items/ai_usage.lua` shows one percentage per agent, Claude, Codex and Antigravity: the most used window of the account this Mac is signed in to.
-Another account shows beside it, with a grey icon, only once it has used 75% of a window.
+`items/ai_usage.lua` shows one percentage per account of Claude, Codex and Antigravity: its most used window.
+Each agent's accounts are in order of plan, the most expensive first; that one has the coloured icon, the others a grey one.
+`PLANS` in `ai-usage.py` holds the order. A plan missing from it counts as the cheapest.
+The bar has four slots per agent, created at startup, because an item added later would land left of the whole group.
 Percentages turn yellow at 75% and red at 90%, and round up.
-The popup has every window of every account, with its reset instant, and the limit resets left with their expiry. Clicking a row opens the provider's usage page.
+The popup names each account by its email and has every window, with its reset instant, and the limit resets left with their expiry. Clicking a row opens the provider's usage page.
 The popup hangs from `usage`, an empty item at the right edge, because Sketchybar draws no popup for an item it does not draw and every agent's item can hide.
 
 `ai-usage` lives under `home/packages/shell/scripts/`.
@@ -165,7 +167,8 @@ It keeps one section per agent and account, and drops an account after 30 days w
 - Codex and Antigravity limits belong to the account, so the Mac asks for its own every 5 minutes, through `codex app-server` and `agy -p /usage`.
   A machine with another Codex account sets `dotfiles.programs.codex-usage.enable`, whose timer runs `ai-usage codex`.
 - ntfy replays the messages it kept on every connection. A machine publishes only when its limits change.
-- The Mac's Claude account is the one in its `~/.claude.json`.
+- The email and the plan come from `~/.claude.json` for Claude and from `account/read` for Codex.
+  Antigravity's email is only in the CLI's log, so each poll writes one to a temporary directory; its plan is unknown.
 
 The resets left:
 
