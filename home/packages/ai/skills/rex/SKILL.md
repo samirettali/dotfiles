@@ -30,7 +30,7 @@ of this file is only what the guide does not say.
   that only looks.
 - With `-S HOST`, always pass `-s SESSION`: `$REX_BLOCK` is a pane of this machine.
 - Client actions (`rex -C CLIENT do ...`, `rex open`) need Remote Control, which Samir
-  keeps off. `rex focus` changes the tab without it.
+  turned on. `rex focus` moves only the server's active tab, and the app keeps its own.
 
 ## When not to use a pane
 

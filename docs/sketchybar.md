@@ -34,7 +34,6 @@ Nothing polls.
   The script prints a line every 30 seconds, so the watcher notices a connection that died during sleep.
 - A click performs the app's `session.select` on the agent's server, which opens its tab, then `rex focus`, which focuses its pane. `rex focus` alone is not enough: it moves the server's active tab, and the app keeps its own.
 - `session.select` needs Remote Control, set by hand in Rex's settings under General. It also lets every program on a connected server drive the app. With it off, a click opens the session and leaves its tab as it was.
-  The client action `session.select` would do both, but it needs Remote Control, which is off.
   macOS asks once to let Sketchybar control Rex.
 
 ## Spotify now playing
