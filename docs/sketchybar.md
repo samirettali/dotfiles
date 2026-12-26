@@ -1,6 +1,6 @@
 # Sketchybar integrations
 
-Read this before changing the workspace, pending-agent, Claude usage, mail, gas, or market items.
+Read this before changing the workspace, pending-agent, AI usage, mail, gas, or market items.
 
 ## AeroSpace workspaces
 
@@ -80,7 +80,7 @@ Nothing polls.
   The priority fee would cost an `eth_maxPriorityFeePerGas` call per block, and is left out.
 - The watcher triggers on every block, not only on a change, so a restarted Sketchybar shows the fee again within one block.
   The fee is rounded to two significant digits below 1 gwei, one decimal below 10, whole numbers above, choosing the format from the rounded value.
-- The item sits between the market prices and the Claude usage, behind its own separator, which hides with the item.
+- The item sits between the market prices and the AI usage, behind its own separator, which hides with the item.
 - A block is due every 12 seconds, so 60 seconds of silence counts as a dead connection and the watcher reconnects.
 - While the subscription is down, the last fee turns grey. The first block after a reconnect restores it.
 - The item also turns grey on `system_woke`: the watcher's timeouts run on a monotonic clock that stops during sleep, so a dead socket can take up to a minute after wake to notice.
@@ -98,7 +98,7 @@ A row reads name, price and change. Prices carry two decimals, VALL three, EURUS
 A label carries one colour, so the dot is the row's background image, moved past the name by the image's `padding_left`; `home/mac/sketchybar-dots.py` draws one PNG per session at build time and `sketchybarrc` passes their directory as `MARKET_DOTS`.
 Popup rows default to the bar's height, so the item sets `popup.height`; a popup cell grows to its item's background, so an invisible, taller background on a heading opens the space between groups.
 Clicking a row opens the market on Binance or Yahoo Finance.
-The two figures are two items, `market` and `market.stocks`, because one label carries one colour. The popup hangs from `market.stocks`, the right edge of the pair, as the Claude usage popup hangs from `usage.7d`; that item stays drawn while the crypto figure shows, because Sketchybar draws no popup for an item it does not draw.
+The two figures are two items, `market` and `market.stocks`, because one label carries one colour. The popup hangs from `market.stocks`, the right edge of the pair; that item stays drawn while the crypto figure shows, because Sketchybar draws no popup for an item it does not draw.
 
 `market-sketchybar` lives under `home/packages/shell/scripts/`.
 A LaunchAgent in `home/mac/sketchybar.nix` holds three WebSockets, writes `~/.cache/sketchybar/market.json` and triggers `market_update`.
@@ -144,29 +144,34 @@ Clicking an incident icon opens the affected component names, colored by severit
 Clicking a component opens the corresponding provider status page.
 Poll each provider every minute while healthy and every 15 seconds during an incident.
 
-## Claude usage
+## AI usage limits
 
-`items/ai_usage.lua` shows the Claude mark (`:claude:` from sketchybar-app-font, in Claude's orange) followed by the 5-hour and 7-day percentages.
-Each percentage turns yellow at 70% and red at 90%, and fractional usage rounds up.
-The two percentages are two items, `usage` and `usage.7d`, because one label carries one colour.
-The popup hangs from `usage.7d`, the right edge of the pair, so its right-aligned rows line up with the widget; clicking either item opens it.
-Each row is a slider with the window, its reset instant and the percentage.
-The reset instants sit right-aligned in a fixed field so the times stack in one column, and the weekday appears only beyond twenty hours.
-Clicking a row opens claude.ai's usage page and closes the popup.
+`items/ai_usage.lua` shows one percentage per agent, Claude, Codex and Antigravity: the most used window of the account this Mac is signed in to.
+Another account shows beside it, with a grey icon, only once it has used 75% of a window.
+Percentages turn yellow at 75% and red at 90%, and round up.
+The popup has every window of every account, with its reset instant, and the limit resets left with their expiry. Clicking a row opens the provider's usage page.
+The popup hangs from `usage`, an empty item at the right edge, because Sketchybar draws no popup for an item it does not draw and every agent's item can hide.
 
-Claude Code's `statusLine` command (`home/packages/ai/claude-usage-statusline.py`) receives `rate_limits` on every render,
-writes them to `~/.cache/sketchybar/claude-usage.json` when they change, and triggers `claude_usage`.
-The item reads that file on `claude_usage`, at startup and on wake, so it shows what the last active Claude Code session saw.
-The file is written atomically and survives restarts, so the item keeps no cache of its own.
-The status line prints nothing.
+`ai-usage` lives under `home/packages/shell/scripts/`.
+A LaunchAgent in `home/mac/sketchybar.nix` runs `ai-usage watch`, which writes `~/.cache/sketchybar/ai-usage.json` and triggers `ai_usage`.
+It keeps one section per agent and account, and drops an account after 30 days without news.
 
-The file changes only while a session runs.
-A 60-second routine re-reads it and shows 0% for a window whose reset instant has passed.
+- Claude's limits come only from its sessions: the usage endpoint allows about one call an hour, and Claude Code spends it.
+  On every machine, Claude Code's `statusLine` command is `ai-usage claude`, which publishes the limits Claude Code hands it to the `ai-usage` topic of `ntfy.samirettali.com`. The status line prints nothing.
+- An idle session runs the status line again with the limits of its last response, and the payload has no time for them.
+  The message carries the time of that response: limits older than 5 minutes are not sent, and the newest message wins.
+  A response just came when the session's `total_api_duration_ms` grew since the previous run. It counts subagents' responses, and `refreshInterval` runs the command every minute because nothing else does while only subagents work.
+  On a session's first run the time is `prompt_cache.expires_at` minus its TTL, which follows the main conversation only.
+- Codex and Antigravity limits belong to the account, so the Mac asks for its own every 5 minutes, through `codex app-server` and `agy -p /usage`.
+  A machine with another Codex account sets `dotfiles.programs.codex-usage.enable`, whose timer runs `ai-usage codex`.
+- ntfy replays the messages it kept on every connection. A machine publishes only when its limits change.
+- The Mac's Claude account is the one in its `~/.claude.json`.
 
-Only the 5-hour and 7-day windows reach the status line:
-Claude Code builds that payload from the `anthropic-ratelimit-unified-*` response headers,
-which carry `five_hour`, `seven_day`, `seven_day_overage_included` and `overage` and nothing else.
-Model-scoped weekly caps exist only in `api.anthropic.com/api/oauth/usage`; they were dropped, together with Codex and the `ai-usage` poller that fetched both.
+The resets left:
+
+- Claude's come from `cachedUsageUtilization` in `~/.claude.json`, Claude Code's copy of the usage endpoint's answer, under `cedar_ember.grants`. The copy changes only when Claude Code asks, as `/usage` does, so it can be days old. The messages carry its time apart from the windows'.
+- Codex's come with its limits, in `rateLimitResetCredits`.
+- Antigravity's are left out. `agy -p /usage` was not seen to return any, and the endpoint behind it, which has a `bankedResets` field, gives the Gemini limits only to a client that names itself as the CLI.
 
 ## Spacing and separators
 

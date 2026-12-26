@@ -40,6 +40,14 @@
     sketchybar = config.programs.sketchybar.package;
   };
 
+  aiUsage = pkgs.callPackage ../packages/shell/scripts/ai-usage.nix {
+    runtimePackages = [
+      config.programs.sketchybar.package
+      config.programs.codex.package
+      config.programs.antigravity-cli.package
+    ];
+  };
+
   # The market popup's status dots, one PNG per status.
   marketDots = pkgs.runCommand "sketchybar-market-dots" {} ''
     ${lib.getExe pkgs.python3} ${./sketchybar-dots.py} $out
@@ -158,6 +166,20 @@ in {
       ProcessType = "Background";
       StandardOutPath = "${config.home.homeDirectory}/Library/Logs/market-sketchybar.log";
       StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/market-sketchybar.err.log";
+    };
+  };
+
+  # Follows the usage limits every machine publishes, asks Codex and Antigravity
+  # for this Mac's, and triggers the `ai_usage` event.
+  launchd.agents.ai-usage = {
+    enable = config.programs.sketchybar.enable;
+    config = {
+      ProgramArguments = [(lib.getExe aiUsage) "watch"];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ProcessType = "Background";
+      StandardOutPath = "${config.home.homeDirectory}/Library/Logs/ai-usage.log";
+      StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/ai-usage.err.log";
     };
   };
 

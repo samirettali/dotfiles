@@ -4,6 +4,7 @@
       programs = {
         ansible.enable = lib.mkEnableOption "Ansible tooling";
         git-sync.enable = lib.mkEnableOption "git-sync";
+        codex-usage.enable = lib.mkEnableOption "publishing the limits of this machine's Codex account";
       };
 
       # The module that installs a language server names it here, so Neovim

@@ -6,14 +6,9 @@
   ...
 }: let
   worktreeHook = "${config.home.homeDirectory}/.claude/hooks/worktree.sh";
-  # The status line prints nothing: its job is to hand Claude Code's own rate
-  # limits to the Sketchybar usage widget, which must not call the usage
-  # endpoint itself. See docs/sketchybar.md.
-  sketchybarEnabled = lib.attrByPath ["programs" "sketchybar" "enable"] false config;
-  usageStatusLine = pkgs.writeShellScriptBin "claude-usage-statusline" ''
-    ${lib.optionalString sketchybarEnabled ''export SKETCHYBAR=${lib.getExe config.programs.sketchybar.package}''}
-    exec ${pkgs.python3}/bin/python3 ${./claude-usage-statusline.py}
-  '';
+  # The status line prints nothing: it publishes Claude Code's own limits for
+  # the Mac's Sketchybar. See docs/sketchybar.md.
+  aiUsage = pkgs.callPackage ../shell/scripts/ai-usage.nix {};
 in {
   # Claude Code's worktrees go to ~/dev/.worktrees/<repo>/<name>, where the
   # other agents put theirs, instead of .claude/worktrees in the checkout.
@@ -90,9 +85,11 @@ in {
       };
       spinnerTipsEnabled = false;
       outputStyle = "Concise";
-      statusLine = lib.mkIf sketchybarEnabled {
+      statusLine = {
         type = "command";
-        command = lib.getExe usageStatusLine;
+        command = "${lib.getExe aiUsage} claude";
+        # While only subagents work, nothing else runs it.
+        refreshInterval = 60;
       };
       hooks = {
         WorktreeCreate = [

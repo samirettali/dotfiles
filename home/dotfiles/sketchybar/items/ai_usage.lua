@@ -3,54 +3,59 @@ local colors = require("colors")
 local icons = require("icons")
 local popup = require("popup")
 
-local WARN = 70
+-- Percentages used. An account other than this Mac's shows in the bar from WARN.
+local WARN = 75
 local CRITICAL = 90
 local BAR_WIDTH = 90
-local WINDOWS = { "5h", "7d" }
-local USAGE_FILE = (os.getenv("HOME") or "") .. "/.cache/sketchybar/claude-usage.json"
-local USAGE_PAGE = "https://claude.ai/settings/usage"
+-- `ai-usage watch` polls every 5 minutes; a login it cannot read turns grey.
+local STALE_SECONDS = 900
+local USAGE_FILE = (os.getenv("HOME") or "") .. "/.cache/sketchybar/ai-usage.json"
+local AGENTS = {
+	{ key = "claude", name = "Claude", icon = icons.claude, color = colors.claude },
+	{ key = "codex", name = "Codex", icon = icons.codex, color = colors.white },
+	{ key = "agy", name = "Antigravity", icon = icons.antigravity, color = colors.white },
+}
 
--- Claude's 5-hour and 7-day usage, one percentage each, beside the Claude mark.
+-- One percentage per agent, the most used window of this Mac's account. The
+-- popup has every window of every account, and the resets left.
 --
--- Claude Code's statusLine command writes the windows to USAGE_FILE and
--- triggers `claude_usage`, so the bar shows what the last active session saw.
+-- `ai-usage watch`, a launchd agent, writes USAGE_FILE and triggers `ai_usage`.
 -- The minute timer only re-reads the file, to zero a window once it resets.
 
--- Right-side items render rightmost first: the 7d label is created before the
--- item that carries the icon and the 5h label.
-local week = sbar.add("item", "usage.7d", {
+-- The popup hangs from an item of its own at the right edge of the group:
+-- Sketchybar draws no popup for an item it does not draw, and any agent's can hide.
+local anchor = sbar.add("item", "usage", {
 	position = "right",
-	updates = "on",
-	icon = { drawing = false },
-	label = { padding_left = 0 },
-})
-
-local usage = sbar.add("item", "usage", {
-	position = "right",
+	drawing = false,
 	updates = "on",
 	update_freq = 60,
-	icon = {
-		string = icons.claude,
-		font = icons.app_font,
-		color = colors.claude,
-	},
-	label = { padding_right = 0 },
+	icon = { drawing = false },
+	label = { drawing = false },
+	padding_left = 0,
+	padding_right = 0,
 })
 
-local rows = {}
-for index, window in ipairs(WINDOWS) do
-	rows[window] = sbar.add("slider", "usage.row." .. index, BAR_WIDTH, {
-		position = "popup.usage.7d",
-		icon = {
-			font = { family = FONT },
-			color = colors.grey70,
-			width = 142,
-			align = "left",
-		},
-		label = { align = "right", width = 44, padding_left = 6 },
-		slider = popup.slider,
-		click_script = ("/usr/bin/open %q; %s --set %s popup.drawing=off"):format(USAGE_PAGE, SKETCHYBAR_BIN, week.name),
-	})
+local agent_names = {}
+local bar_items = {}
+
+-- Right-side items render rightmost first, so the last agent comes first and
+-- each agent's other accounts before its own.
+for index = #AGENTS, 1, -1 do
+	local agent = AGENTS[index]
+	agent_names[agent.key] = agent.name
+	bar_items[agent.key] = {}
+	for _, kind in ipairs({ "other", "main" }) do
+		bar_items[agent.key][kind] = sbar.add("item", ("usage.%s.%s"):format(agent.key, kind), {
+			position = "right",
+			drawing = false,
+			updates = "on",
+			icon = {
+				string = agent.icon,
+				font = icons.app_font,
+				color = kind == "main" and agent.color or colors.grey70,
+			},
+		})
+	end
 end
 
 local function color_for(percent)
@@ -63,18 +68,24 @@ local function color_for(percent)
 	return colors.white
 end
 
--- A window at 0% says nothing on its own; the reset instant says when it moves.
-local function window_text(label, at)
-	if not at then
-		return label
-	end
-	-- Monospace plus a fixed field: the reset times stack in one column, whether
-	-- they carry a weekday or not.
-	local format = at - os.time() < 20 * 3600 and "%H:%M" or "%a %H:%M"
-	return ("%-2s %11s"):format(label, os.date(format, at))
+local function window_name(seconds)
+	return seconds < 86400 and ("%dh"):format(seconds // 3600) or ("%dd"):format(seconds // 86400)
 end
 
-local function read_windows()
+local function instant(at)
+	local left = at - os.time()
+	if left < 20 * 3600 then
+		return os.date("%H:%M", at)
+	end
+	return os.date(left < 7 * 86400 and "%a %H:%M" or "%d %b", at)
+end
+
+-- cjson decodes null as a userdata, which `tonumber` refuses.
+local function number(value)
+	return type(value) == "number" and value or nil
+end
+
+local function read_sections()
 	local handle = io.open(USAGE_FILE, "r")
 	if not handle then
 		return {}
@@ -82,66 +93,158 @@ local function read_windows()
 	local contents = handle:read("a")
 	handle:close()
 	local ok, document = pcall(cjson.decode, contents)
-	if not ok or type(document) ~= "table" or type(document.providers) ~= "table" then
+	if not ok or type(document) ~= "table" or type(document.sections) ~= "table" then
 		return {}
 	end
 
-	local windows = {}
-	for _, provider in ipairs(document.providers) do
-		if provider.key == "claude" and type(provider.windows) == "table" then
-			for _, window in ipairs(provider.windows) do
-				local at = tonumber(window.resets_at)
-				local percent = math.ceil(tonumber(window.percent) or 0)
-				-- The file only changes while a session runs, so a window that
-				-- reset since then still carries its old percentage.
-				if at and at <= os.time() then
-					percent, at = 0, nil
-				end
-				windows[window.label] = { percent = percent, resets_at = at }
+	local now = os.time()
+	local sections = {}
+	for _, raw in ipairs(document.sections) do
+		local section = {
+			agent = raw.agent,
+			main = raw.main == true,
+			url = raw.url,
+			stale = raw.polled == true and now - raw.at > STALE_SECONDS,
+			title = agent_names[raw.agent] .. (raw.group and " " .. raw.group or ""),
+			worst = 0,
+			windows = {},
+			resets = {},
+		}
+		if not section.main and raw.host then
+			section.title = section.title .. " on " .. raw.host
+		end
+		for _, window in ipairs(raw.windows) do
+			local at = number(window.resets_at)
+			local percent = math.ceil(window.percent)
+			-- The numbers change only when an agent runs, so a window that reset
+			-- since then still carries its old percentage.
+			if at and at <= now then
+				percent, at = 0, nil
+			end
+			section.worst = math.max(section.worst, percent)
+			section.windows[#section.windows + 1] =
+				{ name = window_name(window.seconds), percent = percent, resets_at = at }
+		end
+		for _, reset in ipairs(raw.resets) do
+			local at = number(reset.expires_at)
+			if not at or at > now then
+				section.resets[#section.resets + 1] = { name = reset.name, left = reset.left, expires_at = at }
 			end
 		end
+		sections[#sections + 1] = section
 	end
-	return windows
+	return sections
+end
+
+local rows = {}
+local signature
+
+-- Popup rows cannot be inserted between others, so a change in which rows there
+-- are builds all of them again.
+local function build_popup(sections)
+	local parts = {}
+	for _, section in ipairs(sections) do
+		parts[#parts + 1] = ("%s:%d:%d"):format(section.title, #section.windows, #section.resets)
+	end
+	local wanted = table.concat(parts, "|")
+	if wanted == signature then
+		return
+	end
+	signature = wanted
+	for _, row in ipairs(rows) do
+		sbar.remove(row.item)
+	end
+	rows = {}
+
+	local function add(kind, update, ...)
+		local item = sbar.add(kind, "usage.row." .. #rows + 1, ...)
+		rows[#rows + 1] = { item = item, update = update }
+	end
+	for position, section in ipairs(sections) do
+		local click = ("/usr/bin/open %q; %s --set %s popup.drawing=off"):format(section.url, SKETCHYBAR_BIN, anchor.name)
+		add("item", function(item, current)
+			item:set({ label = { drawing = current[position].stale } })
+		end, {
+			position = "popup." .. anchor.name,
+			icon = { string = section.title, padding_right = 2 },
+			label = { drawing = false, string = "(cached)", color = colors.grey70 },
+			click_script = click,
+		})
+		for index in ipairs(section.windows) do
+			add("slider", function(item, current)
+				local window = current[position].windows[index]
+				local color = color_for(window.percent)
+				-- Monospace plus fixed fields: the reset times stack in one column.
+				local at = window.resets_at and instant(window.resets_at) or ""
+				item:set({
+					icon = { string = ("%-3s %10s"):format(window.name, at) },
+					slider = { percentage = window.percent, highlight_color = color },
+					label = { string = ("%d%%"):format(window.percent), color = color },
+				})
+			end, BAR_WIDTH, {
+				position = "popup." .. anchor.name,
+				icon = { color = colors.grey70, width = 142, align = "left" },
+				label = { align = "right", width = 44, padding_left = 6 },
+				slider = popup.slider,
+				click_script = click,
+			})
+		end
+		for index in ipairs(section.resets) do
+			add("item", function(item, current)
+				local reset = current[position].resets[index]
+				local text = ("%d %s %s"):format(reset.left, reset.name, reset.left == 1 and "reset" or "resets")
+				if reset.expires_at then
+					text = text .. ", expires " .. instant(reset.expires_at)
+				end
+				item:set({ icon = { string = text } })
+			end, {
+				position = "popup." .. anchor.name,
+				icon = { color = colors.turquoise },
+				label = { drawing = false },
+				click_script = click,
+			})
+		end
+	end
 end
 
 local function render()
-	local windows = read_windows()
-	local labels = { ["5h"] = usage, ["7d"] = week }
-	for _, label in ipairs(WINDOWS) do
-		local window = windows[label]
-		-- The 5h item carries the mark, so only its label hides. The 7d item
-		-- owns the popup, so it stays drawn while any window exists and drops
-		-- its padding instead, which would otherwise leave an empty gap.
-		if label == "7d" then
-			local padding = window and 4 or 0
-			week:set({
-				drawing = next(windows) ~= nil,
-				label = { drawing = window ~= nil },
-				padding_left = padding,
-				padding_right = padding,
-			})
-		else
-			usage:set({ label = { drawing = window ~= nil } })
+	local sections = read_sections()
+	local worst = {}
+	for _, agent in ipairs(AGENTS) do
+		worst[agent.key] = {}
+	end
+	for _, section in ipairs(sections) do
+		local kind = section.main and "main" or "other"
+		local figures = worst[section.agent]
+		if section.main or section.worst >= WARN then
+			figures[kind] = math.max(figures[kind] or 0, section.worst)
 		end
-		rows[label]:set({ drawing = window ~= nil })
-		if window then
-			local color = color_for(window.percent)
-			labels[label]:set({ label = { string = ("%d%%"):format(window.percent), color = color } })
-			rows[label]:set({
-				icon = { string = window_text(label, window.resets_at) },
-				slider = { percentage = window.percent, highlight_color = color },
-				label = { string = ("%d%%"):format(window.percent), color = color },
+	end
+	for key, items in pairs(bar_items) do
+		for kind, item in pairs(items) do
+			local percent = worst[key][kind]
+			item:set({
+				drawing = percent ~= nil,
+				label = { string = ("%d%%"):format(percent or 0), color = color_for(percent or 0) },
 			})
 		end
 	end
+	anchor:set({ drawing = #sections > 0 })
+
+	build_popup(sections)
+	for _, row in ipairs(rows) do
+		row.update(row.item, sections)
+	end
 end
 
-sbar.add("event", "claude_usage")
-usage:subscribe({ "forced", "routine", "system_woke", "claude_usage" }, render)
+sbar.add("event", "ai_usage")
+anchor:subscribe({ "forced", "routine", "system_woke", "ai_usage" }, render)
 
--- The popup hangs from the 7d item, the right edge of the pair, so its
--- right-aligned rows line up with the widget. The mark opens it too.
-local toggle = popup.setup(week, render)
-usage:subscribe("mouse.clicked", toggle)
+local toggle = popup.setup(anchor, render)
+for _, items in pairs(bar_items) do
+	for _, item in pairs(items) do
+		item:subscribe("mouse.clicked", toggle)
+	end
+end
 
 render()

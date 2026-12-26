@@ -28,6 +28,7 @@ in {
     ./antigravity-cli.nix
     ./claude-code.nix
     ./codex.nix
+    ./codex-usage.nix
     ./firecrawl.nix
     ./mcp.nix
     ./pi-coding-agent
