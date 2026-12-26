@@ -1,0 +1,11 @@
+%YAML 1.1
+---
+customCommands: []
+git:
+  overrideGpg: true
+gui:
+  autoForwardBranches: none
+  showBottomLine: false
+promptToReturnFromSubprocess: false
+update:
+  method: never

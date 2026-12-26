@@ -33,6 +33,7 @@ files=(
     .claude/hooks/herdr-agent-state.sh
     .claude/hooks/worktree.sh
     .local/bin/worktree-setup:.local/bin/executable_worktree-setup
+    "Library/Application Support/lazygit/config.yml"
     revive.toml
 )
 
