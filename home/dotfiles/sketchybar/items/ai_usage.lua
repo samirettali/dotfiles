@@ -9,6 +9,11 @@ local CRITICAL = 90
 local BAR_WIDTH = 90
 -- Accounts per agent in the bar. The popup has all of them.
 local SLOTS = 4
+-- A popup cell is as tall as its item's background. Rows take the height of the
+-- bar, 32 to 40 points, so a taller, invisible background opens space above
+-- every account but the first; the title drops to its foot.
+local HEADING_HEIGHT = 64
+local HEADING_DROP = -13
 -- `ai-usage watch` polls every 5 minutes; a login it cannot read turns grey.
 local STALE_SECONDS = 900
 local USAGE_FILE = (os.getenv("HOME") or "") .. "/.cache/sketchybar/ai-usage.json"
@@ -167,13 +172,16 @@ local function build_popup(sections)
 	for position, section in ipairs(sections) do
 		local click = ("/usr/bin/open %q; %s --set %s popup.drawing=off"):format(section.url, SKETCHYBAR_BIN, anchor.name)
 		if section.first then
+			local gap = position > 1
 			add("item", function(item, current)
 				local account = current[position]
 				item:set({ label = { string = account.email .. (account.stale and " (cached)" or "") } })
 			end, {
 				position = "popup." .. anchor.name,
-				icon = { string = agent_names[section.agent], padding_right = 2 },
-				label = { color = colors.grey70 },
+				-- The height counts even with `drawing` off.
+				background = gap and { drawing = true, color = 0x00000000, height = HEADING_HEIGHT } or {},
+				icon = { string = agent_names[section.agent], padding_right = 2, y_offset = gap and HEADING_DROP or 0 },
+				label = { color = colors.grey70, y_offset = gap and HEADING_DROP or 0 },
 				click_script = click,
 			})
 		end
