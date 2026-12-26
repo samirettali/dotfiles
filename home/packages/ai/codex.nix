@@ -21,7 +21,8 @@
 
   # Codex reports its resume command to the terminal only from inside a
   # sandbox (docs/rex.md), so it notes the open session here instead, in a file
-  # named after the pane, and Rex's rule below runs rexResume in that pane.
+  # named after the pane. It also runs under the name of rexResume, so Rex's
+  # rules below start that in the pane.
   sessionHook = {
     type = "command";
     command = lib.getExe (pkgs.writeShellScriptBin "codex-rex-session" ''
@@ -40,11 +41,14 @@
   # Runs in the wrapper, with Codex's arguments, and notes the session they
   # name until the hook runs, at the first message. A Codex that another Codex
   # starts inherits its REX_BLOCK and must not take over the pane's file.
+  # codex_name becomes the process's argv[0].
   trackSession = pkgs.writeText "codex-track-session" ''
+    codex_name=codex
     if [ -z "''${CODEX_REX_SESSION+set}" ] && [ -n "''${REX_BLOCK-}" ] && [ -t 0 ] && [ -t 1 ]; then
       export CODEX_REX_SESSION="${config.xdg.stateHome}/rex/codex/''${REX_BLOCK#block:}"
       mkdir -p "''${CODEX_REX_SESSION%/*}"
       rm -f "$CODEX_REX_SESSION"
+      codex_name=codex-rex-resume
       codex_action=
       for codex_arg in "$@"; do
         case $codex_action:$codex_arg in
@@ -74,13 +78,13 @@
 in {
   home.packages = [rexResume];
 
-  # The process is codex-raw. A flag that is not listed changes what the
-  # session may do, or where, and stops the resume.
+  # Rex repeats the command line, and codex-rex-resume ignores its arguments. A
+  # flag that is not listed changes what the session may do, or where, and stops
+  # the resume.
   xdg.configFile."rex/init.lua".text = ''
     local function codex(name, command)
       rex.set("resume.trust." .. name, {
         command = command,
-        run = { "codex-rex-resume" },
         flags = {
           ["--model"] = { "drop", values = 1 },
           ["-m"] = { "drop", values = 1 },
@@ -99,9 +103,9 @@ in {
         detect = true,
       })
     end
-    codex("codex-new", { "codex-raw" })
-    codex("codex-prompt", { "codex-raw", rex.match.any })
-    codex("codex-resume", { "codex-raw", { "resume", "fork" }, rex.match.any })
+    codex("codex-new", { "codex-rex-resume" })
+    codex("codex-prompt", { "codex-rex-resume", rex.match.any })
+    codex("codex-resume", { "codex-rex-resume", { "resume", "fork" }, rex.match.any })
   '';
 
   # The same rule Claude Code enforces with permissions.deny.
@@ -125,7 +129,8 @@ in {
       postInstall =
         (old.postInstall or "")
         + ''
-          wrapProgram $out/bin/codex --run 'source ${trackSession}'
+          substituteInPlace $out/bin/codex \
+            --replace-fail 'exec "' $'source ${trackSession}\nexec -a "$codex_name" "'
         '';
     });
     enableMcpIntegration = true;

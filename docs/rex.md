@@ -35,11 +35,11 @@ So `codex.nix` keeps full access and records the session itself, in `~/.local/st
 
 - The `codex` wrapper writes the session named on the command line, or removes the file for a new chat.
 - A second SessionStart hook writes the session's ID. Codex runs it at the first message, and again after `/new`, `/clear` or `/resume`.
-- The `resume.trust.codex-*` rules in Rex's `init.lua` detect a `codex-raw` in the foreground and start `codex-rex-resume` in its pane, which opens the recorded session.
+- The wrapper starts Codex with `codex-rex-resume` as its `argv[0]`. The `resume.trust.codex-*` rules in Rex's `init.lua` detect that name, so Rex starts the `codex-rex-resume` script in the pane. It ignores its arguments and opens the recorded session.
 
 A session chosen with `/resume` or from the picker is recorded only at its first message there. A Codex started with a flag that the rules do not list does not come back.
 
-`rex config check` warns that the rules' `run` is fixed. That is intended: the file, not the command line, says which session to open.
+A rule that detects `codex-raw` and sets `run` works too, but the app shows a warning for each rule that has both `run` and a matcher.
 
 The `rex` skill in `home/packages/ai/skills/` replaces Rex's own, because that one runs a `rex` that is not on `PATH` on macOS. It prints the installed CLI's guide, so a new version needs no change here.
 `agent-messaging` and `subagents` use Rex as their transport.
