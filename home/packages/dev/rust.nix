@@ -15,7 +15,7 @@
       rustc
       rustfmt
       clippy
-      lldb # debugging
+      llvmPackages_22.lldb # debugging. TODO: back to lldb once 23 builds on darwin
       cargo-geiger
       libiconv
     ];
