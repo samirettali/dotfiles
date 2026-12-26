@@ -1,0 +1,6 @@
+load_dotenv = false
+strict_env = true
+
+[whitelist]
+exact = []
+prefix = []

@@ -29,6 +29,10 @@ files=(
     .config/ghostty/config
     .config/git/allowed_signers
     .config/worktrunk/config.toml
+    .config/direnv/direnv.toml
+    .config/gh/config.yml
+    .config/hunk/config.toml
+    .config/ripgrep/ripgreprc
     .claude/hooks/worktree.sh
     .local/bin/worktree-setup:.local/bin/executable_worktree-setup
     "Library/Application Support/lazygit/config.yml"
@@ -162,7 +166,7 @@ sed -e 's#/nix/store/[^ "]*/bin/gh#/opt/homebrew/bin/gh#g' \
 # fish sources the session variables from the store. Inline the ones the work
 # Mac can use in their place; the rest name mbp's own paths and apps.
 template=$source_dir/.chezmoitemplates/fish-config
-awk -v kept='^(__HM_SESS_VARS_SOURCED|EDITOR|VISUAL|FZF_DEFAULT_OPTS|MANPAGER|PATH|TERM)$' '
+awk -v kept='^(__HM_SESS_VARS_SOURCED|EDITOR|VISUAL|FZF_DEFAULT_OPTS|MANPAGER|PATH|RIPGREP_CONFIG_PATH|TERM)$' '
     /^source \/nix\/store\/[^ ]*\/hm-session-vars\.fish$/ {
         while ((getline line < $2) > 0) {
             split(line, word, " ")

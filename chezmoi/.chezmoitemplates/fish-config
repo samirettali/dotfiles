@@ -14,6 +14,7 @@ set -gx __HM_SESS_VARS_SOURCED '1'
 set -gx EDITOR 'nvim'
 set -gx FZF_DEFAULT_OPTS '--ansi --bind space:jump,jump:accept --color 16 --height ~30 --info hidden --reverse --style minimal'
 set -gx MANPAGER '/opt/homebrew/bin/nvim -c \'Man!\' -'
+set -gx RIPGREP_CONFIG_PATH '/Users/samir/.config/ripgrep/ripgreprc'
 set -gx VISUAL 'nvim'
 set -gx PATH "$HOME"'/.local/bin'(test -n "$PATH" && echo ':' || echo)"$PATH"
 # reset TERM with new TERMINFO available (if any)

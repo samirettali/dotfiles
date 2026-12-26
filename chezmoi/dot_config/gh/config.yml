@@ -1,0 +1,4 @@
+%YAML 1.1
+---
+git_protocol: ssh
+version: '1'

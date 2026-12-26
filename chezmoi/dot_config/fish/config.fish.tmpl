@@ -1,4 +1,5 @@
-{{ includeTemplate "fish-config" . | trim }}
+{{/* The export is built for mbp, so absolute paths carry that home. */ -}}
+{{ includeTemplate "fish-config" . | replace "/Users/samir/" (printf "%s/" .chezmoi.homeDir) | trim }}
 {{ if eq .profile "work" }}
 fish_add_path --global ~/go/bin ~/.bun/bin ~/.dotnet/tools
 
