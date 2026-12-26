@@ -4,6 +4,10 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable"; # TODO: should use nixos-unstable for NixOS?
 
+    # TODO: drop once microsoft-gsl, which telegram-desktop needs, builds with
+    # nixpkgs' clang again. This revision's telegram-desktop is in the binary cache.
+    nixpkgs-telegram.url = "github:nixos/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";

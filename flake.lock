@@ -207,6 +207,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-telegram": {
+      "locked": {
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "type": "github"
+      }
+    },
     "pi-autoresearch": {
       "flake": false,
       "locked": {
@@ -235,6 +251,7 @@
         "monid-skill": "monid-skill",
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-telegram": "nixpkgs-telegram",
         "pi-autoresearch": "pi-autoresearch",
         "samirettali-nur": "samirettali-nur",
         "skills": "skills",
