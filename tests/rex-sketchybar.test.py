@@ -15,7 +15,14 @@ spec.loader.exec_module(watcher)
 
 
 def agent(block, state, updated_at="2026-12-20T10:00:00.123456789Z"):
-    return {"session": "session:1", "block": block, "state": state, "updated_at": updated_at, "cwd": "/dev/app"}
+    return {
+        "session": "session:1",
+        "window": "window:1",
+        "block": block,
+        "state": state,
+        "updated_at": updated_at,
+        "cwd": "/dev/app",
+    }
 
 
 class Pending(unittest.TestCase):

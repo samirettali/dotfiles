@@ -38,15 +38,17 @@ local function directory(session_id, block_id)
 end
 
 local function terminals(view)
-  local ids = {}
+  local found = {}
   for _, window in ipairs(view.windows or {}) do
     for _, layer in ipairs(window.layers or {}) do
       for _, block in ipairs(layer.blocks or {}) do
-        if block.creator_name == terminal then ids[#ids + 1] = block.block_id end
+        if block.creator_name == terminal then
+          found[#found + 1] = { block = block.block_id, window = window.window_id }
+        end
       end
     end
   end
-  return ids
+  return found
 end
 
 -- Everything is read again on every change. An event describes one block, so
@@ -60,12 +62,14 @@ local function report()
   for _, session in ipairs(list.sessions or {}) do
     -- A session can end between the two calls: skip it.
     local view = rex.session.view{ session_id = session.session_id }
-    for _, block_id in ipairs(view and terminals(view) or {}) do
+    for _, found in ipairs(view and terminals(view) or {}) do
+      local block_id = found.block
       local record = root_record(session.session_id, block_id)
       if record then
         states[block_id] = record.state
         agents[#agents + 1] = {
           session = session.session_id,
+          window = found.window,
           block = block_id,
           state = record.state,
           updated_at = record.updated_at,

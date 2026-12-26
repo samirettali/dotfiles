@@ -75,7 +75,14 @@ local function row_click(entry)
 	end
 	-- REX_SKETCHYBAR_BIN is set in sketchybarrc: a click_script runs through a
 	-- shell that does not have the nix profile on PATH.
-	return ("%s; %s focus %q %q %q"):format(close, REX_SKETCHYBAR_BIN, entry.host, entry.session, entry.block)
+	return ("%s; %s focus %q %q %q %q"):format(
+		close,
+		REX_SKETCHYBAR_BIN,
+		entry.host,
+		entry.session,
+		entry.window,
+		entry.block
+	)
 end
 
 local function fill_popup()

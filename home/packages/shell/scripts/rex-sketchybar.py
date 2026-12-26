@@ -3,7 +3,7 @@
 
 `rex-sketchybar watch HOST...` keeps one `rex do rex-agents.lua --all` open per
 host, `local` being this Mac's own server. `rex-sketchybar focus HOST SESSION
-BLOCK` is what a click on a popup row runs.
+WINDOW BLOCK` is what a click on a popup row runs.
 
 A finished agent counts until you have looked at it. The Rex server does not know
 that: the app does, and writes it to its preferences, under
@@ -208,6 +208,7 @@ def pending(hosts: list[Host], seen: Seen) -> tuple[list[dict], float | None]:
                         "status": status,
                         "host": host.name,
                         "session": agent["session"],
+                        "window": agent["window"],
                         "block": agent["block"],
                         "project": os.path.basename(agent["cwd"].rstrip("/")) or "?",
                     }
@@ -262,26 +263,34 @@ def watch(names: list[str]) -> None:
                 wait = RECONNECT_SECONDS
 
 
-def focus(host: str, session: str, block: str) -> None:
-    """Select the block on its server, then bring its session up in the app."""
-    result = subprocess.run(rex(host, "focus", block, "-s", session), capture_output=True, text=True, timeout=15)
-    if result.returncode != 0:
-        log(f"focus: {result.stderr.strip()}")
-    script = f'tell application "Rex" to show (first session whose id ends with "{session}")'
-    result = subprocess.run(["/usr/bin/osascript", "-e", script], capture_output=True, text=True, timeout=30)
-    if result.returncode != 0:
-        log(f"show: {result.stderr.strip()}")
-        subprocess.run(["/usr/bin/open", "-a", "Rex"])
+def focus(host: str, session: str, window: str, block: str) -> None:
+    """Open the block's tab in the app, then focus the block in it."""
+
+    def run(*command: str) -> bool:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        if result.returncode != 0:
+            log(f"focus: {result.stderr.strip()}")
+        return result.returncode == 0
+
+    # An action of the app, which accepts it only with Remote Control on.
+    if run(*rex(host, "do", "session.select", f"session_id={session}", f"window_id={window}")):
+        run("/usr/bin/open", "-a", "Rex")
+    else:
+        # The session without the tab is still better than nothing.
+        script = f'tell application "Rex" to show (first session whose id ends with "{session}")'
+        run("/usr/bin/osascript", "-e", script)
+    # The app follows the server for the pane inside a tab, not for the tab.
+    run(*rex(host, "focus", block, "-s", session))
 
 
 def main() -> int:
     match sys.argv[1:]:
         case ["watch", *hosts] if hosts:
             watch(hosts)
-        case ["focus", host, session, block]:
-            focus(host, session, block)
+        case ["focus", host, session, window, block]:
+            focus(host, session, window, block)
         case _:
-            log("usage: rex-sketchybar watch HOST... | focus HOST SESSION BLOCK")
+            log("usage: rex-sketchybar watch HOST... | focus HOST SESSION WINDOW BLOCK")
             return 2
     return 0
 

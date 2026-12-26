@@ -32,7 +32,8 @@ Nothing polls.
   The format is undocumented: if a Rex update changes it, `done` stops counting, and the reason is in `~/Library/Logs/rex-sketchybar.err.log`.
 - A host that has not answered for 30 seconds shows a grey dot and an "unreachable" row, only if it had agents: zero would be a lie.
   The script prints a line every 30 seconds, so the watcher notices a connection that died during sleep.
-- A click runs `rex focus` on the agent's server, which selects its tab, then AppleScript's `show`, which brings the session up in the app.
+- A click performs the app's `session.select` on the agent's server, which opens its tab, then `rex focus`, which focuses its pane. `rex focus` alone is not enough: it moves the server's active tab, and the app keeps its own.
+- `session.select` needs Remote Control, set by hand in Rex's settings under General. It also lets every program on a connected server drive the app. With it off, a click opens the session and leaves its tab as it was.
   The client action `session.select` would do both, but it needs Remote Control, which is off.
   macOS asks once to let Sketchybar control Rex.
 - Rex is not installed from nix, so `sketchybar.nix` names its CLI inside `/Applications/Rex.app`.
