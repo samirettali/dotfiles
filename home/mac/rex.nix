@@ -5,10 +5,11 @@
 }: {
   home.packages = [nurPkgs.rex];
 
-  # Nix updates the app, so Sparkle must not replace its bundle.
+  # Nix updates the app, so Sparkle must not replace its bundle. Rex sets
+  # Sparkle's own SU* keys from these two at launch.
   targets.darwin.defaults."com.superlogical.rex" = {
-    SUEnableAutomaticChecks = false;
-    SUAutomaticallyUpdate = false;
+    RexAppUpdateCheckFrequency = "manual";
+    RexAppUpdateAutomation = "notify";
   };
 
   # Rex's settings app writes its own shortcuts to
