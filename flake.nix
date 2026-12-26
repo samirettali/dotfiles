@@ -4,11 +4,12 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable"; # TODO: should use nixos-unstable for NixOS?
 
-    # For the packages that do not build on darwin with nixpkgs' current clang.
+    # For the packages that do not build with nixpkgs' current LLVM.
     # This revision has them in the binary cache.
     # TODO: drop once these build again:
     # - microsoft-gsl, for telegram-desktop
     # - gfxstream, for colima: https://github.com/NixOS/nixpkgs/issues/607201
+    # - nixd: https://github.com/NixOS/nixpkgs/pull/606829, merged but not in the channel
     nixpkgs-pinned.url = "github:nixos/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575";
 
     home-manager = {

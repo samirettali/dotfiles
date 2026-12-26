@@ -1,8 +1,12 @@
-{pkgs, ...}: {
+{
+  inputs,
+  pkgs,
+  ...
+}: {
   home.packages = with pkgs; [
     alejandra
     deadnix
-    nixd
+    inputs.nixpkgs-pinned.legacyPackages.${stdenv.hostPlatform.system}.nixd # TODO: use nixpkgs', see flake.nix
     statix
   ];
 
