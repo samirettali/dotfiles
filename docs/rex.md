@@ -4,11 +4,12 @@ Read this before changing the Rex configuration, its agent hooks, or its Neovim 
 
 ## Installation
 
-- On `mbp` the app is installed by hand in `/Applications` and updates itself. [#29](https://github.com/samirettali/dotfiles/issues/29) moves it to the NUR package.
+- On `mbp` the app comes from the NUR package, which follows the preview feed, and `home/mac/rex.nix` turns off its own updates. A copy in `/Applications` would have the same bundle ID, and `open -a Rex` could start either.
+- The app runs its server from `~/Library/Application Support/com.superlogical.rex/RexServer`, outside the bundle, under launchd. The server keeps the sessions, so replacing or restarting the app does not end them.
 - On `andromeda` and `vega` the `rex` Ansible role of the `servers` repository installs it from Superlogical's apt repository. The login server listens on the tailnet, port 7297.
-- `home/mac/rex.nix` writes `~/.config/rex/init.lua`. `home/linux-shell.nix` adds the terminfo entry.
+- `home/mac/rex.nix` writes `~/.config/rex/init.lua`, and a switch that changes it reloads the running server's config. `home/linux-shell.nix` adds the terminfo entry.
 
-The app keeps its CLI inside its bundle and does not put it on `PATH`: use `$REX_BIN_DIR/rex` in a Rex terminal.
+On `mbp`, `rex` on `PATH` is the CLI inside the app, which can be older than the running server: use `$REX_BIN_DIR/rex` in a Rex terminal.
 `rex -S HOST` runs any command against a saved host.
 
 ## Agents
@@ -41,7 +42,7 @@ A session chosen with `/resume` or from the picker is recorded only at its first
 
 A rule that detects `codex-raw` and sets `run` works too, but the app shows a warning for each rule that has both `run` and a matcher.
 
-The `rex` skill in `home/packages/ai/skills/` replaces Rex's own, because that one runs a `rex` that is not on `PATH` on macOS. It prints the installed CLI's guide, so a new version needs no change here.
+The `rex` skill in `home/packages/ai/skills/` replaces Rex's own, because that one runs the `rex` on `PATH`, which on macOS can be older than the server. It prints the installed CLI's guide, so a new version needs no change here.
 `agent-messaging` and `subagents` use Rex as their transport.
 
 ## Neovim

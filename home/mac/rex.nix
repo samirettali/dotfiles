@@ -1,7 +1,22 @@
 {
+  lib,
+  nurPkgs,
+  ...
+}: {
+  home.packages = [nurPkgs.rex];
+
+  # Nix updates the app, so Sparkle must not replace its bundle.
+  targets.darwin.defaults."com.superlogical.rex" = {
+    SUEnableAutomaticChecks = false;
+    SUAutomaticallyUpdate = false;
+  };
+
   # Rex's settings app writes its own shortcuts to
   # ~/Library/Application Support/com.superlogical.rex/Shortcuts/shortcuts.json,
   # and those win over this file: keep that one empty.
+  xdg.configFile."rex/init.lua".onChange = ''
+    run ${lib.getExe nurPkgs.rex} --autostart=false config reload || true
+  '';
   xdg.configFile."rex/init.lua".text = ''
     rex.bind("ctrl+b>c", "client.tab.new")
     rex.bind("ctrl+b>x", "client.tab.close")

@@ -36,7 +36,6 @@ Nothing polls.
 - `session.select` needs Remote Control, set by hand in Rex's settings under General. It also lets every program on a connected server drive the app. With it off, a click opens the session and leaves its tab as it was.
   The client action `session.select` would do both, but it needs Remote Control, which is off.
   macOS asks once to let Sketchybar control Rex.
-- Rex is not installed from nix, so `sketchybar.nix` names its CLI inside `/Applications/Rex.app`.
 
 ## Spotify now playing
 

@@ -23,9 +23,9 @@ of this file is only what the guide does not say.
 
 ## What bites
 
-- On `mbp` the CLI is not on `PATH`: Rex keeps it inside the app and names the
-  directory in `REX_BIN_DIR`. Run the `export` above in every shell call that uses
-  `rex`, because your shell calls do not share variables.
+- On `mbp` the `rex` on `PATH` can be older than the running server, whose own CLI is
+  in `REX_BIN_DIR`. Run the `export` above in every shell call that uses `rex`,
+  because your shell calls do not share variables.
 - `rex` starts a missing local server by itself. Pass `--autostart=false` in anything
   that only looks.
 - With `-S HOST`, always pass `-s SESSION`: `$REX_BLOCK` is a pane of this machine.

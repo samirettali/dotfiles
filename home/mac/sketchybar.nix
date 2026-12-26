@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  nurPkgs,
   pkgs,
   vars,
   ...
@@ -22,8 +23,7 @@
 
   rexSketchybar = pkgs.callPackage ../packages/shell/scripts/rex-sketchybar.nix {
     sketchybar = config.programs.sketchybar.package;
-    # Rex is installed by hand and puts no CLI on PATH.
-    rex = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex";
+    rex = lib.getExe nurPkgs.rex;
   };
 
   mailSketchybar = pkgs.callPackage ../packages/shell/scripts/mail-sketchybar.nix {
