@@ -64,7 +64,8 @@ done
 # connectors, so those stay on. sessionUrl keeps the session's link out of
 # commits and pull requests.
 settings=$home_dir/.claude/settings.json
-jq 'del(.statusLine, .hooks, .disableClaudeAiConnectors)
+jq 'del(.statusLine, .hooks, .disableClaudeAiConnectors,
+        .env.CLAUDE_CODE_FORCE_TERMINAL_IMAGES)
     | .permissions.deny -= ["WebSearch", "WebFetch"]
     | .attribution.sessionUrl = false' \
     "$settings" > "$settings.tmp" && mv "$settings.tmp" "$settings"

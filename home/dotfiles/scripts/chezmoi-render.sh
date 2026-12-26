@@ -131,9 +131,11 @@ done
 # The status line is a script nix builds, so the work Mac has not got it.
 # Firecrawl reads its key from the rbw vault, which the work Mac has not got
 # either, so Claude Code keeps its own WebSearch and WebFetch there. It has no
-# Rex, so the hook that calls it goes too.
+# Rex, so the hook that calls it and the variable that turns on images in it go
+# too.
 template=$source_dir/.chezmoitemplates/claude-settings.json
-jq 'del(.statusLine) | .permissions.deny -= ["WebSearch", "WebFetch"]
+jq 'del(.statusLine, .env.CLAUDE_CODE_FORCE_TERMINAL_IMAGES)
+    | .permissions.deny -= ["WebSearch", "WebFetch"]
     | del(.hooks.SessionStart)' \
     "$template" > "$template.tmp" && mv "$template.tmp" "$template"
 

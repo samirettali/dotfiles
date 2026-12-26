@@ -138,6 +138,8 @@ in {
         ENABLE_TOOL_SEARCH = "true";
         CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "75";
         CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "0";
+        # Image thumbnails in Rex, which Claude Code does not know by name.
+        CLAUDE_CODE_FORCE_TERMINAL_IMAGES = "1";
       };
     };
   };
